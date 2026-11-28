@@ -28,7 +28,7 @@ import {
 } from 'react-icons/fa6'
 
 import './PiedDePage.css'
-import logoAtef from '../assets/images/logo-atef.png'
+import logoAtef from '../assets/images/logo-atef.webp'
 import SignatureAdvisor from './SignatureAdvisor'
 import { useContenu } from '../i18n/LangueContext'
 

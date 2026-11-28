@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react'
 import './EcranChargement.css'
 import SignatureAdvisor from './SignatureAdvisor'
 // Les lettres du logo, sans l'ellipse (l'ellipse est redessinée en SVG pour l'animer)
-import lettresLogo from '../assets/images/logo-atef-lettres.png'
+import lettresLogo from '../assets/images/logo-atef-lettres.webp'
 
 // Durées en millisecondes (1000 ms = 1 seconde)
 const DUREE_AFFICHAGE = 4200 // temps pendant lequel l'écran reste visible

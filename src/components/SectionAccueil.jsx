@@ -13,7 +13,7 @@ import './SectionAccueil.css'
 import { FaLocationDot, FaChevronRight } from 'react-icons/fa6'
 import BoutonDore from './BoutonDore'
 import SignatureAdvisor from './SignatureAdvisor'
-import { useContenu, useImageSite } from '../i18n/LangueContext'
+import { useContenu, useImageSite, useSrcSetSite } from '../i18n/LangueContext'
 
 import imageBadge21 from '../assets/images/badge-21.png'
 
@@ -56,6 +56,7 @@ function SectionAccueil({ estPret = true }) {
   } = useContenu().contenuAccueil
   // Images modifiables depuis l'admin (sinon : images d'origine)
   const image = useImageSite()
+  const srcset = useSrcSetSite()
 
   return (
     <section className={`section-accueil ${estPret ? 'est-pret' : ''}`} id="accueil">
@@ -95,6 +96,11 @@ function SectionAccueil({ estPret = true }) {
 
         <img
           src={image('portraitAccueil')}
+          // srcSet + sizes : version 640 px sur téléphone, 1024 px sur grand écran
+          srcSet={srcset('portraitAccueil')}
+          sizes="(max-width: 768px) 480px, (max-width: 1024px) 600px, 640px"
+          // fetchPriority="high" : c'est la plus grande image visible → on la charge en premier
+          fetchPriority="high"
           alt={altPortrait}
           className="section-accueil__portrait"
         />

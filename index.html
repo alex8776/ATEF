@@ -70,15 +70,12 @@
       }
     </script>
 
-    <!-- Polices Google utilisées dans la maquette Figma :
+    <!-- Polices (hébergées dans public/fonts, déclarées dans src/index.css) :
          - Island Moments : l'écriture manuscrite dorée (titres, "Advisor")
-         - Instrument Sans : le texte normal (menu, paragraphes, boutons) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Island+Moments&display=swap"
-      rel="stylesheet"
-    />
+         - Instrument Sans : le texte normal (menu, paragraphes, boutons)
+         "preload" : le navigateur les télécharge dès le début, sans attendre le CSS -->
+    <link rel="preload" href="/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/island-moments-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <!-- React va "dessiner" tout le site à l'intérieur de cette div -->

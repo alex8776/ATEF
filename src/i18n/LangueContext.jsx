@@ -22,7 +22,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { contenus, LANGUES } from '../data/contenu'
 import { apiDisponible, appelerApi, urlImage } from '../api/client'
 import { fusionner } from '../utils/fusion'
-import { IMAGES_PAR_DEFAUT } from '../data/imagesSite'
+import { IMAGES_PAR_DEFAUT, SRCSET_PAR_DEFAUT } from '../data/imagesSite'
 
 // Langue utilisée si on ne sait pas quoi choisir
 const LANGUE_PAR_DEFAUT = 'fr'
@@ -199,4 +199,16 @@ export function useImageSite() {
   const { donneesSite } = useLangue()
   const images = donneesSite.parametres?.images || {}
   return (cle) => urlImage(images[cle]) || IMAGES_PAR_DEFAUT[cle]
+}
+
+// Renvoie une fonction qui donne le "srcset" d'une image du site :
+//   const srcset = useSrcSetSite()
+//   <img src={image('chapitre2008')} srcSet={srcset('chapitre2008')} sizes="…" />
+// 📘 srcset = plusieurs tailles de la même image ; le navigateur télécharge
+// la plus petite qui suffit (un téléphone ne prend pas la version ordinateur).
+// → undefined si l'image a été remplacée dans l'admin (une seule taille dans ce cas)
+export function useSrcSetSite() {
+  const { donneesSite } = useLangue()
+  const images = donneesSite.parametres?.images || {}
+  return (cle) => (images[cle] ? undefined : SRCSET_PAR_DEFAUT[cle])
 }

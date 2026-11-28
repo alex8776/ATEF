@@ -18,7 +18,7 @@ import {
   FaBars,
   FaXmark,
 } from 'react-icons/fa6'
-import logoAtef from '../../assets/images/logo-atef.png'
+import logoAtef from '../../assets/images/logo-atef.webp'
 
 const LIENS = [
   { chemin: '/admin', libelle: 'Tableau de bord', Icone: FaGauge, exact: true },

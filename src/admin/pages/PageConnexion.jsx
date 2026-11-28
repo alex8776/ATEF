@@ -4,7 +4,7 @@
 
 import { useState } from 'react'
 import { appelerApi, enregistrerJeton } from '../../api/client'
-import logoAtef from '../../assets/images/logo-atef.png'
+import logoAtef from '../../assets/images/logo-atef.webp'
 
 function PageConnexion({ quandConnecte }) {
   const [email, setEmail] = useState('')

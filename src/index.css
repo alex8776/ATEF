@@ -5,6 +5,34 @@
    Les styles propres à chaque composant sont dans leur propre .css
    ============================================================= */
 
+/* --- Polices, hébergées par le site lui-même (dossier public/fonts) ---
+   Plus rapide que Google Fonts : pas d'aller-retour vers un autre serveur
+   avant d'afficher la page. font-display: swap → le texte s'affiche tout de suite
+   avec une police de secours, puis la vraie police la remplace. */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/instrument-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/instrument-sans-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Island Moments';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/island-moments-latin-400-normal.woff2') format('woff2');
+}
+
 /* --- Variables CSS ("design tokens") ---
    On définit les couleurs de la maquette UNE seule fois ici.
    Ensuite on les utilise partout avec var(--nom).

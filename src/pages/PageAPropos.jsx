@@ -17,7 +17,7 @@ import './PageAPropos.css'
 import Apparition from '../components/Apparition'
 import BoutonDore from '../components/BoutonDore'
 import TexteEnrichi from '../components/TexteEnrichi'
-import { useContenu, useImageSite } from '../i18n/LangueContext'
+import { useContenu, useImageSite, useSrcSetSite } from '../i18n/LangueContext'
 import { useSEO } from '../seo/useSEO'
 
 // Une photo par chapitre, DANS LE MÊME ORDRE que "chapitres" dans contenu.xx.js
@@ -48,6 +48,8 @@ function PageAPropos() {
   } = useContenu().contenuAPropos // textes dans la langue choisie (FR / EN / PT)
   // Images modifiables depuis l'admin (sinon : images d'origine)
   const image = useImageSite()
+  // srcset : plusieurs tailles de chaque photo, le navigateur prend la plus petite qui suffit
+  const srcset = useSrcSetSite()
   // Référencement : textes de contenuSEO.pages.aPropos, photo du portrait pour les aperçus de liens
   useSEO({ page: 'aPropos', image: image('portraitAPropos') })
 
@@ -60,6 +62,9 @@ function PageAPropos() {
           <div className="page-a-propos__cadre-portrait">
             <img
               src={image('portraitAPropos')}
+              srcSet={srcset('portraitAPropos')}
+              sizes="(max-width: 768px) 90vw, (max-width: 1024px) 300px, 400px"
+              fetchPriority="high" // la plus grande image en haut de page → chargée en premier
               alt={altPortrait}
               className="page-a-propos__portrait"
             />
@@ -94,7 +99,15 @@ function PageAPropos() {
               {/* "photo &&" : on n'affiche la photo que si elle existe */}
               {photo && (
                 <Apparition className={`page-a-propos__cadre-photo page-a-propos__cadre-photo--${photo.format}`}>
-                  <img src={image(photo.cle)} alt={chapitre.altPhoto} loading="lazy" className="page-a-propos__photo" />
+                  <img
+                    src={image(photo.cle)}
+                    srcSet={srcset(photo.cle)}
+                    // largeur affichée : toute la largeur sur téléphone, ~1 colonne sur ordinateur
+                    sizes={photo.format === 'portrait' ? '(max-width: 768px) 300px, 340px' : '(max-width: 768px) 90vw, 480px'}
+                    alt={chapitre.altPhoto}
+                    loading="lazy"
+                    className="page-a-propos__photo"
+                  />
                 </Apparition>
               )}
 
@@ -118,7 +131,14 @@ function PageAPropos() {
       {/* Bandeau : grande photo + voile sombre + citation par-dessus */}
       <Apparition className="page-a-propos__bandeau">
         {/* alt="" : photo décorative, la citation est le vrai contenu */}
-        <img src={image('bandeauCitation')} alt="" loading="lazy" className="page-a-propos__bandeau-photo" />
+        <img
+          src={image('bandeauCitation')}
+          srcSet={srcset('bandeauCitation')}
+          sizes="(max-width: 768px) 100vw, 1060px"
+          alt=""
+          loading="lazy"
+          className="page-a-propos__bandeau-photo"
+        />
         <blockquote className="texte-manuscrit page-a-propos__citation">{citation}</blockquote>
       </Apparition>
 

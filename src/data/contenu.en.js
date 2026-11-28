@@ -38,7 +38,7 @@ const contenuEn = {
       ],
     ],
     citation: '“Leadership measured by the growth of those around her.”',
-    texteBouton: 'Learn more',
+    texteBouton: 'Discover her story',
     altPhoto: 'Edith Assona speaking at a conference',
   },
 

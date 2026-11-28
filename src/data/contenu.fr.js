@@ -48,7 +48,7 @@ const contenuFr = {
     ],
     // Phrase mise en avant (tablette et téléphone)
     citation: '« Un leadership qui se mesure à la progression de ceux qui l’entourent. »',
-    texteBouton: 'En savoir plus',
+    texteBouton: 'Découvrir son parcours', // éviter « En savoir plus » : trop vague pour Google
     altPhoto: 'Edith Assona en conférence',
   },
 

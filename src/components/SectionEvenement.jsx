@@ -16,7 +16,7 @@ import { FaLocationDot, FaChevronLeft, FaChevronRight } from 'react-icons/fa6'
 import './SectionEvenement.css'
 import BoutonDore from './BoutonDore'
 import Apparition from './Apparition'
-import { useContenu, useImageSite, useLangue } from '../i18n/LangueContext'
+import { useContenu, useImageSite, useLangue, useSrcSetSite } from '../i18n/LangueContext'
 import { apiDisponible, appelerApi, urlImage } from '../api/client'
 
 // Transforme "2026-10-12" en "12 oct. 2026" (ou "Oct 12, 2026" en anglais…)
@@ -33,6 +33,7 @@ function SectionEvenement() {
   const textes = useContenu().contenuEvenement
   const { surtitre, titreSection, texteBouton, altPhoto, precedent, suivant } = textes
   const image = useImageSite()
+  const srcset = useSrcSetSite()
 
   // Les événements publiés dans l'admin ([] tant qu'ils ne sont pas chargés)
   const [evenementsApi, setEvenementsApi] = useState([])
@@ -84,7 +85,7 @@ function SectionEvenement() {
 
   return (
     <section className="section-evenement" id="evenement">
-      <img src={image('fondEvenement')} alt="" className="section-evenement__fond" />
+      <img src={image('fondEvenement')} srcSet={srcset('fondEvenement')} sizes="100vw" loading="lazy" alt="" className="section-evenement__fond" />
 
       {/* En-tête de section (tablette et téléphone) */}
       <div className="section-evenement__entete">

@@ -17,7 +17,7 @@ import { FaWhatsapp, FaEnvelope, FaGlobe } from 'react-icons/fa6'
 
 import './BarreNavigation.css'
 import BoutonDore from './BoutonDore'
-import logoAtef from '../assets/images/logo-atef.png'
+import logoAtef from '../assets/images/logo-atef.webp'
 import imagePortrait from '../assets/images/edith-portrait.webp'
 import { LANGUES } from '../data/contenu'
 import { useLangue, useContenu } from '../i18n/LangueContext'
@@ -123,7 +123,8 @@ function BarreNavigation({ estVisible = true }) {
         inert={!menuMobileOuvert}
       >
         {/* Portrait en filigrane, très transparent */}
-        <img src={imagePortrait} alt="" className="menu-plein-ecran__filigrane" />
+        {/* loading="lazy" : téléchargée seulement quand le menu s'ouvre */}
+        <img src={imagePortrait} alt="" loading="lazy" className="menu-plein-ecran__filigrane" />
 
         <nav className="menu-plein-ecran__liens" aria-label={textes.menuPrincipal}>
           {liensMenu.map((lien, index) => (

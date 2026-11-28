@@ -16,7 +16,7 @@
 // Sans API, le script fonctionne quand même (pages fixes uniquement).
 // =============================================================
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import contenuFr from '../src/data/contenu.fr.js'
@@ -86,6 +86,33 @@ function creerPage(gabarit, { chemin, titre, description, image, type = 'website
   return html
 }
 
+// Préchargement de la plus grande image du haut de page (le "LCP" de Lighthouse) :
+// le navigateur la télécharge tout de suite, sans attendre le JavaScript.
+//   nom       : nom du fichier d'origine dans src/assets/images (sans .webp)
+//   variantes : largeurs des versions réduites (ex : [640])
+//   sizes     : même valeur que l'attribut sizes de l'<img> dans le composant
+function creerPrechargement(fichiersAssets, base, imageAdmin, { nom, largeurOrigine, variantes, sizes }) {
+  // Image remplacée dans l'admin → on précharge celle-là
+  if (imageAdmin) {
+    const url = /^https?:\/\//.test(imageAdmin) ? imageAdmin : API + imageAdmin
+    return `<link rel="preload" as="image" href="${echapper(url)}" fetchpriority="high" />`
+  }
+  // Vite ajoute un code au nom des fichiers : edith-portrait-Ab12Cd34.webp
+  const trouver = (prefixe) => fichiersAssets.find((f) => new RegExp(`^${prefixe}-[\\w-]{8}\\.webp$`).test(f))
+  const origine = trouver(nom)
+  if (!origine) return ''
+  const tailles = variantes
+    .map((largeur) => [trouver(`${nom}-${largeur}`), largeur])
+    .filter(([fichier]) => fichier)
+    .map(([fichier, largeur]) => `${base}assets/${fichier} ${largeur}w`)
+  tailles.push(`${base}assets/${origine} ${largeurOrigine}w`)
+  return `<link rel="preload" as="image" href="${base}assets/${origine}" imagesrcset="${tailles.join(', ')}" imagesizes="${sizes}" fetchpriority="high" />`
+}
+
+function ajouterDansHead(html, balise) {
+  return balise ? html.replace('</head>', `  ${balise}\n  </head>`) : html
+}
+
 async function ecrire(cheminRelatif, contenu) {
   const destination = join(DIST, cheminRelatif)
   await mkdir(dirname(destination), { recursive: true })
@@ -109,19 +136,36 @@ async function main() {
     titre: { onglet: accueil.titre, partage: accueil.titre },
     description: accueil.description,
   })
-  await ecrire('index.html', gabarit)
+
+  // Préchargement du portrait (la plus grande image en haut de page)
+  const fichiersAssets = await readdir(join(DIST, 'assets'))
+  const base = new URL(`${SITE}/`).pathname // "/ATEF/"
+  const imagesAdmin = site?.parametres?.images || {}
+  const prechargementAccueil = creerPrechargement(fichiersAssets, base, imagesAdmin.portraitAccueil, {
+    nom: 'edith-portrait',
+    largeurOrigine: 1024,
+    variantes: [640],
+    sizes: '(max-width: 768px) 480px, (max-width: 1024px) 600px, 640px',
+  })
+  const prechargementAPropos = creerPrechargement(fichiersAssets, base, imagesAdmin.portraitAPropos, {
+    nom: 'edith-a-propos',
+    largeurOrigine: 670,
+    variantes: [420],
+    sizes: '(max-width: 768px) 90vw, (max-width: 1024px) 300px, 400px',
+  })
+  await ecrire('index.html', ajouterDansHead(gabarit, prechargementAccueil))
 
   const pages = [
-    { chemin: '/a-propos', textes: seo.pages.aPropos },
+    { chemin: '/a-propos', textes: seo.pages.aPropos, prechargement: prechargementAPropos },
     { chemin: '/actualites', textes: seo.pages.actualites },
   ]
-  for (const { chemin, textes } of pages) {
+  for (const { chemin, textes, prechargement } of pages) {
     const html = creerPage(gabarit, {
       chemin,
       titre: { onglet: titreAvecSite(textes.titre), partage: textes.titre },
       description: textes.description || seo.descriptionParDefaut,
     })
-    await ecrire(`${chemin.slice(1)}/index.html`, html)
+    await ecrire(`${chemin.slice(1)}/index.html`, ajouterDansHead(html, prechargement))
   }
 
   // Les articles publiés (si l'API répond)

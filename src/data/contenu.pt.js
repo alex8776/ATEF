@@ -38,7 +38,7 @@ const contenuPt = {
       ],
     ],
     citation: '« Uma liderança que se mede pelo crescimento de quem a rodeia. »',
-    texteBouton: 'Saber mais',
+    texteBouton: 'Descobrir o seu percurso',
     altPhoto: 'Edith Assona numa conferência',
   },
 

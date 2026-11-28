@@ -23,18 +23,38 @@ import PageArticle from './pages/PageArticle'
 // Les visiteurs du site ne le chargent jamais → site plus léger.
 const AdminApp = lazy(() => import('./admin/AdminApp'))
 
+// L'animation du logo (4 à 5 secondes) ne se joue qu'UNE fois par visite :
+// en revenant sur le site dans le même onglet, ou après un rechargement,
+// le contenu s'affiche tout de suite. (sessionStorage = oublié à la fermeture de l'onglet)
+const CLE_INTRO_VUE = 'atef-intro-vue'
+
+function introDejaVue() {
+  try {
+    return sessionStorage.getItem(CLE_INTRO_VUE) === '1'
+  } catch {
+    return false
+  }
+}
+
 function App() {
-  // false au démarrage → l'écran de chargement est affiché
-  const [chargementTermine, setChargementTermine] = useState(false)
+  // Au démarrage : écran de chargement affiché, sauf si l'intro a déjà été vue
+  const [chargementTermine, setChargementTermine] = useState(introDejaVue)
   // passe à true dès que le logo commence à s'effacer → le site s'anime
-  const [siteVisible, setSiteVisible] = useState(false)
+  const [siteVisible, setSiteVisible] = useState(introDejaVue)
 
   // 📘 useCallback : "mémorise" une fonction pour qu'elle reste LA MÊME
   // d'un affichage à l'autre. Sans ça, à chaque fois qu'App se ré-affiche,
   // une nouvelle fonction serait créée → EcranChargement croirait qu'elle a
   // changé (elle est dans ses dépendances) et relancerait ses minuteurs.
   const afficherSite = useCallback(() => setSiteVisible(true), [])
-  const terminerChargement = useCallback(() => setChargementTermine(true), [])
+  const terminerChargement = useCallback(() => {
+    setChargementTermine(true)
+    try {
+      sessionStorage.setItem(CLE_INTRO_VUE, '1')
+    } catch {
+      // stockage indisponible : l'intro se rejouera, pas grave
+    }
+  }, [])
 
   // Sur l'accueil, le footer fait partie des "cartes" de la page (voir PageAccueil.jsx).
   // On ne l'affiche donc ici que pour les autres pages.
