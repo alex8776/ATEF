@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Installation locale du panel admin (scripts propres à ce PC)
+_installation/
+installer-admin.*
+lancer-atef.bat

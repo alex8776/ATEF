@@ -1,0 +1,329 @@
+/* =============================================================
+   Page À propos — ORDINATEUR (styles de base)
+   Une page qui se lit de haut en bas, contenu centré, 1280px max.
+   ============================================================= */
+.page-a-propos {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  /* en haut : la place de la barre de navigation fixe + de l'air */
+  padding: calc(var(--hauteur-nav) + 60px) 110px 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 100px; /* espace entre les grands blocs */
+}
+
+/* ---------- 1. En-tête : photo | texte ---------- */
+.page-a-propos__entete {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  column-gap: 80px;
+  align-items: center;
+}
+
+/* Cadre derrière la photo détourée : fond ivoire + halo doré très léger */
+.page-a-propos__cadre-portrait {
+  aspect-ratio: 4 / 5;
+  border-radius: 20px;
+  overflow: hidden;
+  /* 📘 radial-gradient : un dégradé en cercle (doré au centre → ivoire autour) */
+  background: radial-gradient(circle at 50% 40%, rgba(213, 173, 107, 0.28), var(--couleur-ivoire-2) 65%);
+  box-shadow: 0 20px 40px -20px rgba(65, 65, 65, 0.35);
+  display: flex;
+  align-items: flex-end; /* la photo est posée en bas du cadre */
+  justify-content: center;
+  padding-top: 24px;
+}
+
+/* contain : la photo entière est visible, sans être coupée */
+.page-a-propos__portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+}
+
+.page-a-propos__nom {
+  font-size: clamp(56px, 6vw, 84px);
+  line-height: 1;
+  margin: 14px 0 6px;
+}
+
+.page-a-propos__sous-titre {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--couleur-encre);
+  margin-bottom: 26px;
+}
+
+/* Texte d'intro et de conclusion : un peu plus grand que le texte courant */
+.page-a-propos__introduction {
+  font-size: 19px;
+  line-height: 1.7;
+  color: var(--couleur-encre);
+}
+
+/* ---------- 2. Les chapitres : photo | texte, en alternance ---------- */
+.page-a-propos__chapitres {
+  display: flex;
+  flex-direction: column;
+  gap: 90px; /* espace entre deux chapitres */
+}
+
+/* Un chapitre = 2 colonnes : la photo (5 parts) et le texte (6 parts) */
+.page-a-propos__chapitre {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  column-gap: 72px;
+  align-items: center;
+}
+
+/* Chapitre "inversé" (le 2e) : le texte à gauche, la photo à droite.
+   📘 "order" change l'ordre d'affichage sans toucher au HTML */
+.page-a-propos__chapitre--inverse {
+  grid-template-columns: 6fr 5fr;
+}
+
+.page-a-propos__chapitre--inverse .page-a-propos__cadre-photo {
+  order: 2;
+}
+
+/* Le cadre de la photo : coins arrondis + ombre douce */
+.page-a-propos__cadre-photo {
+  border-radius: 20px;
+  overflow: hidden; /* l'image ne dépasse pas des coins arrondis */
+  box-shadow: 0 24px 48px -24px rgba(65, 65, 65, 0.4);
+}
+
+/* Photo horizontale */
+.page-a-propos__cadre-photo--paysage {
+  aspect-ratio: 4 / 3;
+}
+
+/* Photo verticale : plus étroite, centrée dans sa colonne */
+.page-a-propos__cadre-photo--portrait {
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  max-width: 340px;
+  justify-self: center;
+}
+
+/* cover : la photo remplit tout le cadre (quitte à être un peu rognée) */
+.page-a-propos__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Texte du chapitre : petit filet doré au-dessus */
+.page-a-propos__texte-chapitre {
+  padding-top: 24px;
+  border-top: 2px solid var(--couleur-or);
+}
+
+/* Le "repère" doré : 2008, La rencontre… */
+.page-a-propos__repere {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--couleur-or-fonce);
+  margin-bottom: 8px;
+}
+
+.page-a-propos__titre-chapitre {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--couleur-encre);
+  margin-bottom: 16px;
+}
+
+.page-a-propos__paragraphe {
+  font-size: var(--taille-texte);
+  line-height: var(--interligne-texte);
+}
+
+.page-a-propos__paragraphe + .page-a-propos__paragraphe {
+  margin-top: 14px;
+}
+
+/* ---------- 3. Le bandeau citation : photo + voile + texte ---------- */
+.page-a-propos__bandeau {
+  position: relative; /* la photo et le voile se placent par rapport à lui */
+  min-height: 460px;
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 48px;
+}
+
+/* La photo remplit tout le bandeau, derrière le texte */
+.page-a-propos__bandeau-photo {
+  position: absolute;
+  inset: 0; /* = top, right, bottom, left à 0 */
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 45% 35%; /* garde Edith et le public bien cadrés */
+}
+
+/* Le voile sombre : rend la citation lisible sur la photo */
+.page-a-propos__bandeau::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(20, 18, 15, 0.35), rgba(20, 18, 15, 0.7));
+}
+
+.page-a-propos__citation {
+  position: relative;
+  z-index: 1; /* passe AU-DESSUS du voile */
+  text-align: center;
+  font-size: clamp(44px, 5vw, 72px);
+  line-height: 1.15;
+  max-width: 900px;
+  margin: 0 auto;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 4. Les valeurs ---------- */
+.page-a-propos__valeurs {
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.page-a-propos__grille-valeurs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.page-a-propos__carte-valeur {
+  padding: 32px 24px;
+  border-radius: 20px;
+  background: var(--couleur-ivoire-2);
+  line-height: 1.55;
+}
+
+.page-a-propos__titre-valeur {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+
+/* ---------- 5. Conclusion ---------- */
+.page-a-propos__conclusion {
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+}
+
+/* =============================================================
+   TABLETTE (769 → 1024px)
+   ============================================================= */
+@media (max-width: 1024px) {
+  .page-a-propos {
+    padding: calc(var(--hauteur-nav) + 40px) 48px 80px;
+    gap: 72px;
+  }
+
+  .page-a-propos__entete {
+    grid-template-columns: 300px 1fr;
+    column-gap: 40px;
+  }
+
+  .page-a-propos__introduction {
+    font-size: 17px;
+  }
+
+  /* chapitres : colonnes plus serrées */
+  .page-a-propos__chapitres {
+    gap: 64px;
+  }
+
+  .page-a-propos__chapitre,
+  .page-a-propos__chapitre--inverse {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+  }
+
+  .page-a-propos__titre-chapitre {
+    font-size: 24px;
+  }
+
+  .page-a-propos__bandeau {
+    min-height: 380px;
+  }
+}
+
+/* =============================================================
+   TÉLÉPHONE (≤ 768px) : tout sur une seule colonne
+   ============================================================= */
+@media (max-width: 768px) {
+  .page-a-propos {
+    padding: calc(var(--hauteur-nav) + 28px) 24px 60px;
+    gap: 56px;
+  }
+
+  .page-a-propos__entete {
+    grid-template-columns: 1fr;
+    row-gap: 28px;
+  }
+
+  .page-a-propos__nom {
+    font-size: 58px;
+  }
+
+  /* chapitres : la photo AU-DESSUS du texte, toujours (plus d'alternance) */
+  .page-a-propos__chapitres {
+    gap: 52px;
+  }
+
+  .page-a-propos__chapitre,
+  .page-a-propos__chapitre--inverse {
+    grid-template-columns: 1fr;
+    row-gap: 24px;
+  }
+
+  .page-a-propos__chapitre--inverse .page-a-propos__cadre-photo {
+    order: 0;
+  }
+
+  .page-a-propos__cadre-photo--portrait {
+    max-width: 300px;
+  }
+
+  .page-a-propos__titre-chapitre {
+    font-size: 22px;
+  }
+
+  .page-a-propos__bandeau {
+    min-height: 320px;
+    padding: 40px 24px;
+    border-radius: 20px;
+  }
+
+  .page-a-propos__citation {
+    font-size: 40px;
+  }
+
+  .page-a-propos__grille-valeurs {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .page-a-propos__conclusion .bouton-dore {
+    width: 100%;
+  }
+}

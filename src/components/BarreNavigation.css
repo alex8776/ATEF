@@ -78,6 +78,10 @@
 }
 
 .barre-navigation__langue {
+  /* icône globe + code de la langue, côte à côte */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.08em;

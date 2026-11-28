@@ -12,21 +12,28 @@ import SectionAccueil from '../components/SectionAccueil'
 import SectionBiographie from '../components/SectionBiographie'
 import SectionEvenement from '../components/SectionEvenement'
 import PiedDePage from '../components/PiedDePage'
+import { useContenu } from '../i18n/LangueContext'
+import { useSEO } from '../seo/useSEO'
 
 // estPret : reçu de App.jsx, puis transmis au hero.
 // 📘 Passer une prop d'un parent à un petit-enfant en passant par
 // l'enfant s'appelle le "prop drilling". Ça marche très bien sur 2-3 niveaux.
 function PageAccueil({ estPret }) {
+  // Noms des sections, dans la langue choisie
+  const { nomsPanneaux } = useContenu().contenuDefilement
+  // Titre, description et aperçus de liens de la page (data/contenu.xx.js → contenuSEO)
+  useSEO({ page: 'accueil' })
+
   // La liste des "cartes", dans l'ordre d'affichage.
   //   - id     : identifiant unique
   //   - nom    : affiché au survol des points de navigation
   //   - element: le composant à afficher
   //   - estPied: true pour le footer (il ne prend pas tout l'écran)
   const panneaux = [
-    { id: 'accueil', nom: 'Accueil', element: <SectionAccueil estPret={estPret} /> },
-    { id: 'biographie', nom: 'Edith Assona', element: <SectionBiographie /> },
-    { id: 'evenement', nom: 'Événement', element: <SectionEvenement /> },
-    { id: 'contact', nom: 'Contact', element: <PiedDePage />, estPied: true },
+    { id: 'accueil', nom: nomsPanneaux.accueil, element: <SectionAccueil estPret={estPret} /> },
+    { id: 'biographie', nom: nomsPanneaux.biographie, element: <SectionBiographie /> },
+    { id: 'evenement', nom: nomsPanneaux.evenement, element: <SectionEvenement /> },
+    { id: 'contact', nom: nomsPanneaux.contact, element: <PiedDePage />, estPied: true },
   ]
 
   return (

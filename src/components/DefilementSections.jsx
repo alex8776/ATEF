@@ -19,6 +19,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import './DefilementSections.css'
+import { useContenu } from '../i18n/LangueContext'
 
 // Durée de l'animation entre deux sections (en ms). Doit correspondre au CSS.
 const DUREE_TRANSITION = 1000
@@ -45,6 +46,8 @@ function useEstOrdinateur() {
 
 function DefilementSections({ panneaux }) {
   const estOrdinateur = useEstOrdinateur()
+  // Textes "Défiler", "Section suivante"… dans la langue choisie
+  const textes = useContenu().contenuDefilement
   const [indexActif, setIndexActif] = useState(0) // section affichée
 
   // 📘 useRef pour des valeurs qui ne doivent PAS redessiner le composant
@@ -208,7 +211,7 @@ function DefilementSections({ panneaux }) {
       ))}
 
       {/* Points de navigation à droite de l'écran */}
-      <nav className="defilement-points" aria-label="Sections de la page">
+      <nav className="defilement-points" aria-label={textes.sections}>
         {panneaux.map((panneau, index) => (
           <button
             key={panneau.id}
@@ -226,12 +229,12 @@ function DefilementSections({ panneaux }) {
       <button
         className={`defilement-indice ${indexActif === 0 ? 'est-visible' : ''}`}
         onClick={suivante}
-        aria-label="Section suivante"
+        aria-label={textes.sectionSuivante}
       >
         <span className="defilement-indice__souris">
           <span className="defilement-indice__molette"></span>
         </span>
-        <span className="defilement-indice__texte">Défiler</span>
+        <span className="defilement-indice__texte">{textes.defiler}</span>
       </button>
     </div>
   )

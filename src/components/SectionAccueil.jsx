@@ -13,10 +13,8 @@ import './SectionAccueil.css'
 import { FaLocationDot, FaChevronRight } from 'react-icons/fa6'
 import BoutonDore from './BoutonDore'
 import SignatureAdvisor from './SignatureAdvisor'
-import { contenuAccueil } from '../data/contenu'
+import { useContenu, useImageSite } from '../i18n/LangueContext'
 
-import imageFondPiece from '../assets/images/fond-piece.webp'
-import imagePortrait from '../assets/images/edith-portrait.webp'
 import imageBadge21 from '../assets/images/badge-21.png'
 
 // Découpe un texte en mots, puis chaque mot en lettres.
@@ -52,14 +50,17 @@ function TitreLettreParLettre({ texte }) {
 //   - estPret : true quand l'écran de chargement est terminé → les animations démarrent
 function SectionAccueil({ estPret = true }) {
   // 📘 "Déstructuration" : on sort les valeurs de l'objet en une ligne.
+  // useContenu() : les textes dans la langue choisie (FR / EN / PT)
   const {
-    surtitre, titre, description, texteBouton, texteBoutonSecondaire, carteAdvisor, carteEvenement,
-  } = contenuAccueil
+    surtitre, titre, description, texteBouton, texteBoutonSecondaire, carteAdvisor, carteEvenement, altPortrait,
+  } = useContenu().contenuAccueil
+  // Images modifiables depuis l'admin (sinon : images d'origine)
+  const image = useImageSite()
 
   return (
     <section className={`section-accueil ${estPret ? 'est-pret' : ''}`} id="accueil">
       {/* Image de fond (pièce vide). alt="" car elle est décorative. */}
-      <img src={imageFondPiece} alt="" className="section-accueil__fond" />
+      <img src={image('fondAccueil')} alt="" className="section-accueil__fond" />
 
       <div className="section-accueil__contenu">
         <div className="section-accueil__texte">
@@ -93,8 +94,8 @@ function SectionAccueil({ estPret = true }) {
         </div>
 
         <img
-          src={imagePortrait}
-          alt="Portrait d'Edith Assona"
+          src={image('portraitAccueil')}
+          alt={altPortrait}
           className="section-accueil__portrait"
         />
 

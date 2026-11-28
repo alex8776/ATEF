@@ -10,13 +10,17 @@
 import './SectionBiographie.css'
 import BoutonDore from './BoutonDore'
 import Apparition from './Apparition'
-import { contenuBiographie } from '../data/contenu'
+import TexteEnrichi from './TexteEnrichi'
+import { useContenu, useImageSite } from '../i18n/LangueContext'
 
-import imageConference from '../assets/images/edith-conference.webp'
 import imageBadge21 from '../assets/images/badge-21.png'
 
 function SectionBiographie() {
-  const { surtitre, etiquettePhoto, nom, paragraphes, citation, texteBouton } = contenuBiographie
+  // useContenu() : les textes dans la langue choisie (FR / EN / PT)
+  const { surtitre, etiquettePhoto, nom, paragraphes, citation, texteBouton, altPhoto } =
+    useContenu().contenuBiographie
+  // Image modifiable depuis l'admin (sinon : image d'origine)
+  const image = useImageSite()
 
   return (
     // id="biographie" : c'est la cible du bouton "Qui est Edith Assona ?"
@@ -28,8 +32,8 @@ function SectionBiographie() {
         {/* La "carte photo" : la photo + des éléments posés par-dessus */}
         <div className="section-biographie__carte">
           <img
-            src={imageConference}
-            alt="Edith Assona en conférence"
+            src={image('photoBiographie')}
+            alt={altPhoto}
             className="section-biographie__photo"
           />
 
@@ -55,7 +59,8 @@ function SectionBiographie() {
             la liste ne change jamais d'ordre. */}
         {paragraphes.map((paragraphe, index) => (
           <p key={index} className="section-biographie__paragraphe">
-            {paragraphe}
+            {/* TexteEnrichi : affiche le texte ET les liens éventuels */}
+            <TexteEnrichi contenu={paragraphe} />
           </p>
         ))}
 

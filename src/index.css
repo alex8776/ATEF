@@ -159,6 +159,21 @@ button {
   }
 }
 
+/* Lien placé au milieu d'un paragraphe (voir TexteEnrichi.jsx) :
+   doré + souligné fin, pour qu'on voie qu'il est cliquable */
+.lien-texte {
+  color: var(--couleur-or-fonce);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 0.2s;
+}
+
+.lien-texte:hover {
+  color: var(--couleur-encre);
+}
+
 /* Classe réutilisable pour les titres en écriture manuscrite dorée */
 .texte-manuscrit {
   font-family: var(--police-manuscrite);

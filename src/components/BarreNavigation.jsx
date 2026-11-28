@@ -13,24 +13,28 @@
 import { useEffect, useState } from 'react'
 // NavLink = un lien de React Router qui sait si sa page est active
 import { NavLink, Link } from 'react-router-dom'
-import { FaWhatsapp, FaEnvelope } from 'react-icons/fa6'
+import { FaWhatsapp, FaEnvelope, FaGlobe } from 'react-icons/fa6'
 
 import './BarreNavigation.css'
 import BoutonDore from './BoutonDore'
 import logoAtef from '../assets/images/logo-atef.png'
 import imagePortrait from '../assets/images/edith-portrait.webp'
-import { liensMenu, contenuPiedDePage } from '../data/contenu'
+import { LANGUES } from '../data/contenu'
+import { useLangue, useContenu } from '../i18n/LangueContext'
 
 // estVisible : false pendant l'écran de chargement → la barre est cachée en haut
 function BarreNavigation({ estVisible = true }) {
   // menuMobileOuvert : true = menu plein écran ouvert (téléphone)
   const [menuMobileOuvert, setMenuMobileOuvert] = useState(false)
 
-  // Langue du site ('fr' ou 'en'). Pour l'instant c'est visuel :
-  // la traduction (i18n) viendra plus tard.
-  const [langue, setLangue] = useState('fr')
-
+  // La langue vient du Context (i18n/LangueContext.jsx) : quand elle change,
+  // TOUT le site se redessine avec les textes de la nouvelle langue.
+  const { langue, changerLangue, langueSuivante } = useLangue()
+  const { liensMenu, contenuPiedDePage, contenuNavigation: textes } = useContenu()
   const { contacts } = contenuPiedDePage
+
+  // Infos de la langue actuelle : { code: 'fr', libelle: 'FR', nom: 'Français' }
+  const langueActuelle = LANGUES.find((l) => l.code === langue)
 
   function basculerMenu() {
     setMenuMobileOuvert(!menuMobileOuvert)
@@ -38,10 +42,6 @@ function BarreNavigation({ estVisible = true }) {
 
   function fermerMenu() {
     setMenuMobileOuvert(false)
-  }
-
-  function changerLangue() {
-    setLangue(langue === 'fr' ? 'en' : 'fr')
   }
 
   // Quand le menu plein écran est ouvert :
@@ -69,11 +69,11 @@ function BarreNavigation({ estVisible = true }) {
         <div className="barre-navigation__contenu">
           {/* Logo : cliquer dessus ramène à l'accueil */}
           <Link to="/" className="barre-navigation__logo" onClick={fermerMenu}>
-            <img src={logoAtef} alt="A.T.E.F — Accueil" />
+            <img src={logoAtef} alt={textes.altLogo} />
           </Link>
 
           {/* Liens (ordinateur et tablette) */}
-          <nav className="barre-navigation__liens" aria-label="Menu principal">
+          <nav className="barre-navigation__liens" aria-label={textes.menuPrincipal}>
             {/* 📘 CONCEPT REACT : .map() pour afficher une liste.
                 "key" est obligatoire : un identifiant unique par élément. */}
             {liensMenu.map((lien) => (
@@ -90,19 +90,23 @@ function BarreNavigation({ estVisible = true }) {
             ))}
           </nav>
 
+          {/* Bouton langue : affiche la langue actuelle.
+              Chaque clic passe à la suivante : FR → EN → PT → FR… */}
           <button
             className="barre-navigation__langue"
-            onClick={changerLangue}
-            aria-label={langue === 'fr' ? 'Switch to English' : 'Passer en français'}
+            onClick={langueSuivante}
+            title={textes.changerLangue}
+            aria-label={`${textes.langue} : ${langueActuelle.nom} — ${textes.changerLangue}`}
           >
-            {langue === 'fr' ? 'EN' : 'FR'}
+            <FaGlobe aria-hidden="true" />
+            {langueActuelle.libelle}
           </button>
 
           {/* Bouton rond ☰ / ✕ (téléphone uniquement, voir le CSS) */}
           <button
             className={`barre-navigation__burger ${menuMobileOuvert ? 'est-ouvert' : ''}`}
             onClick={basculerMenu}
-            aria-label={menuMobileOuvert ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-label={menuMobileOuvert ? textes.fermerMenu : textes.ouvrirMenu}
             aria-expanded={menuMobileOuvert}
           >
             <span></span>
@@ -121,7 +125,7 @@ function BarreNavigation({ estVisible = true }) {
         {/* Portrait en filigrane, très transparent */}
         <img src={imagePortrait} alt="" className="menu-plein-ecran__filigrane" />
 
-        <nav className="menu-plein-ecran__liens" aria-label="Menu principal">
+        <nav className="menu-plein-ecran__liens" aria-label={textes.menuPrincipal}>
           {liensMenu.map((lien, index) => (
             <NavLink
               key={lien.chemin}
@@ -140,28 +144,30 @@ function BarreNavigation({ estVisible = true }) {
         </nav>
 
         <div className="menu-plein-ecran__actions">
-          {/* Choix de la langue : deux boutons, celui actif est doré */}
-          <div className="menu-plein-ecran__langues" role="group" aria-label="Langue">
-            {['fr', 'en'].map((code) => (
+          {/* Choix de la langue : un bouton par langue, celui actif est doré */}
+          <div className="menu-plein-ecran__langues" role="group" aria-label={textes.langue}>
+            {LANGUES.map(({ code, libelle, nom }) => (
               <button
                 key={code}
-                onClick={() => setLangue(code)}
+                onClick={() => changerLangue(code)}
                 className={langue === code ? 'est-actif' : ''}
                 aria-pressed={langue === code}
+                aria-label={nom}
+                lang={code} // le nom "English" est lu avec l'accent anglais, etc.
               >
-                {code.toUpperCase()}
+                {libelle}
               </button>
             ))}
           </div>
 
           <BoutonDore
-            texte="Écrire sur WhatsApp"
+            texte={textes.ecrireWhatsapp}
             lien={`https://wa.me/${contacts.whatsapp.replace('+', '')}`}
             icone={FaWhatsapp}
             externe
           />
           <BoutonDore
-            texte="Envoyer un email"
+            texte={textes.envoyerEmail}
             lien={`mailto:${contacts.email}`}
             icone={FaEnvelope}
             variante="contour"

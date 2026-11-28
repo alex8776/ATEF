@@ -5,7 +5,7 @@
 // et décide quelle page afficher selon l'adresse (le "routing").
 // =============================================================
 
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 
 import EcranChargement from './components/EcranChargement'
@@ -14,7 +14,14 @@ import PiedDePage from './components/PiedDePage'
 import RemonterEnHaut from './components/RemonterEnHaut'
 
 import PageAccueil from './pages/PageAccueil'
+import PageAPropos from './pages/PageAPropos'
 import PageEnConstruction from './pages/PageEnConstruction'
+import PageActualites from './pages/PageActualites'
+import PageArticle from './pages/PageArticle'
+
+// 📘 lazy() : le code de l'admin n'est téléchargé QUE si on va sur /admin.
+// Les visiteurs du site ne le chargent jamais → site plus léger.
+const AdminApp = lazy(() => import('./admin/AdminApp'))
 
 function App() {
   // false au démarrage → l'écran de chargement est affiché
@@ -33,6 +40,15 @@ function App() {
   // On ne l'affiche donc ici que pour les autres pages.
   const { pathname } = useLocation()
   const estAccueil = pathname === '/'
+
+  // Le panel admin a sa propre mise en page (pas de menu ni de footer du site)
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    return (
+      <Suspense fallback={<p className="admin-chargement">Chargement de l’admin…</p>}>
+        <AdminApp />
+      </Suspense>
+    )
+  }
 
   return (
     // 📘 <> ... </> s'appelle un "Fragment" : un conteneur invisible.
@@ -59,13 +75,16 @@ function App() {
         {/* On transmet l'info à la page d'accueil : son hero attend la fin
             du chargement pour lancer ses animations */}
         <Route path="/" element={<PageAccueil estPret={siteVisible} />} />
-        <Route path="/a-propos" element={<PageEnConstruction titre="À propos" />} />
-        <Route path="/actualites" element={<PageEnConstruction titre="Actualités" />} />
-        <Route path="/programme" element={<PageEnConstruction titre="Programme" />} />
-        <Route path="/mentions-legales" element={<PageEnConstruction titre="Mentions légales" />} />
-        <Route path="/confidentialite" element={<PageEnConstruction titre="Confidentialité" />} />
+        <Route path="/a-propos" element={<PageAPropos />} />
+        {/* page = le nom du titre à afficher (traduit dans data/contenu.xx.js → contenuEnConstruction) */}
+        <Route path="/actualites" element={<PageActualites />} />
+        {/* ":slug" = partie variable de l'adresse (le nom de l'article) */}
+        <Route path="/actualites/:slug" element={<PageArticle />} />
+        <Route path="/programme" element={<PageEnConstruction page="programme" />} />
+        <Route path="/mentions-legales" element={<PageEnConstruction page="mentionsLegales" />} />
+        <Route path="/confidentialite" element={<PageEnConstruction page="confidentialite" />} />
         {/* "*" = n'importe quelle autre adresse → page 404 */}
-        <Route path="*" element={<PageEnConstruction titre="Page introuvable" />} />
+        <Route path="*" element={<PageEnConstruction page="introuvable" />} />
       </Routes>
 
       {!estAccueil && <PiedDePage />}

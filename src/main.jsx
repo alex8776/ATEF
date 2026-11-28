@@ -15,6 +15,8 @@ import { BrowserRouter } from 'react-router-dom'
 // composants (importés dans App et ses enfants) passent après et peuvent les compléter.
 import './index.css' // styles globaux (couleurs, polices, reset)
 import App from './App.jsx'
+// LangueProvider : rend la langue choisie disponible dans TOUT le site
+import { LangueProvider } from './i18n/LangueContext'
 
 // On récupère la div "root" dans index.html
 const elementRacine = document.getElementById('root')
@@ -27,7 +29,9 @@ createRoot(elementRacine).render(
     {/* basename : le site vit dans le sous-dossier /ATEF/ (voir "base" dans vite.config.js).
         import.meta.env.BASE_URL contient cette valeur : React Router l'ajoute à tous les liens. */}
     <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <App />
+      <LangueProvider>
+        <App />
+      </LangueProvider>
     </BrowserRouter>
   </StrictMode>,
 )

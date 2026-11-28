@@ -104,9 +104,32 @@
 
 /* Éléments réservés à la tablette / au téléphone : cachés sur ordinateur */
 .section-evenement__entete,
-.section-evenement__lieu,
-.section-evenement__pagination {
+.section-evenement__lieu {
   display: none;
+}
+
+/* Points de pagination : affichés seulement s'il y a plusieurs événements
+   (le composant ne les crée pas sinon) */
+.section-evenement__pagination {
+  position: relative; /* au-dessus de l'image de fond */
+  display: flex;
+  margin-top: 24px;
+}
+
+/* Petite animation quand on passe d'un événement à l'autre */
+.section-evenement__carte--change {
+  animation: evenement-apparait 0.45s ease both;
+}
+
+@keyframes evenement-apparait {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* --- Styles communs tablette + téléphone --- */
@@ -162,14 +185,18 @@
   gap: 8px;
 }
 
-.section-evenement__pagination span {
+.section-evenement__pagination button {
   width: 8px;
   height: 8px;
+  padding: 0;
+  border: none;
   border-radius: 4px;
   background: rgba(213, 173, 107, 0.35);
+  cursor: pointer;
+  transition: width 0.3s, background 0.3s;
 }
 
-.section-evenement__pagination span.est-actif {
+.section-evenement__pagination button.est-actif {
   width: 28px;
   background: var(--couleur-or);
 }
@@ -257,7 +284,12 @@
   }
 
   .section-evenement__pagination {
-    display: flex;
+    margin-top: 0;
+  }
+
+  /* le lieu est déjà sur la pastille de la photo */
+  .section-evenement__surtitre-lieu {
+    display: none;
   }
 }
 

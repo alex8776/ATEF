@@ -15,6 +15,8 @@ import {
   FaInstagram,
   FaLinkedinIn,
   FaYoutube,
+  FaTiktok,
+  FaXTwitter,
   FaWhatsapp,
   FaEnvelope,
   FaPhone,
@@ -28,7 +30,7 @@ import {
 import './PiedDePage.css'
 import logoAtef from '../assets/images/logo-atef.png'
 import SignatureAdvisor from './SignatureAdvisor'
-import { liensMenu, contenuPiedDePage } from '../data/contenu'
+import { useContenu } from '../i18n/LangueContext'
 
 // Associe le nom d'un réseau (dans contenu.js) à son icône.
 // C'est un objet utilisé comme "dictionnaire" : iconesReseaux['instagram'] → FaInstagram
@@ -37,26 +39,34 @@ const iconesReseaux = {
   instagram: FaInstagram,
   linkedin: FaLinkedinIn,
   youtube: FaYoutube,
+  tiktok: FaTiktok,
+  x: FaXTwitter,
 }
 
 // Année calculée une seule fois, en dehors du composant
 const anneeEnCours = new Date().getFullYear()
 
 function PiedDePage() {
-  const { slogan, contacts, reseauxSociaux, liensLegaux } = contenuPiedDePage
+  // useContenu() : les textes dans la langue choisie (FR / EN / PT)
+  const { liensMenu, contenuPiedDePage } = useContenu()
+  const {
+    slogan, contacts, reseauxSociaux, liensLegaux, libelles, ecrireWhatsapp,
+    titreNavigation, titreContact, titreNewsletter, texteNewsletter,
+    placeholderEmail, libelleEmail, sInscrire, merci, droits, remonter,
+  } = contenuPiedDePage
 
   // Les lignes de contact, décrites dans un tableau puis affichées avec .map()
   //   - lien    : adresse du lien (absent = simple texte)
   //   - externe : true → ouvre dans un nouvel onglet
   const lignesContact = [
     // mailto: ouvre l'application mail de l'utilisateur
-    { cle: 'email', Icone: FaEnvelope, libelle: 'Email', valeur: contacts.email, lien: `mailto:${contacts.email}` },
+    { cle: 'email', Icone: FaEnvelope, libelle: libelles.email, valeur: contacts.email, lien: `mailto:${contacts.email}` },
     // tel: lance l'appel sur mobile. replace() enlève les espaces
-    { cle: 'telephone', Icone: FaPhone, libelle: 'Téléphone', valeur: contacts.telephone, lien: `tel:${contacts.telephone.replace(/\s/g, '')}` },
+    { cle: 'telephone', Icone: FaPhone, libelle: libelles.telephone, valeur: contacts.telephone, lien: `tel:${contacts.telephone.replace(/\s/g, '')}` },
     // wa.me : ouvre directement une discussion WhatsApp
-    { cle: 'whatsapp', Icone: FaWhatsapp, libelle: 'WhatsApp', valeur: 'Écrire sur WhatsApp', lien: `https://wa.me/${contacts.whatsapp.replace('+', '')}`, externe: true },
-    { cle: 'adresse', Icone: FaLocationDot, libelle: 'Adresse', valeur: contacts.adresse },
-    { cle: 'horaires', Icone: FaClock, libelle: 'Horaires', valeur: contacts.horaires },
+    { cle: 'whatsapp', Icone: FaWhatsapp, libelle: libelles.whatsapp, valeur: ecrireWhatsapp, lien: `https://wa.me/${contacts.whatsapp.replace('+', '')}`, externe: true },
+    { cle: 'adresse', Icone: FaLocationDot, libelle: libelles.adresse, valeur: contacts.adresse },
+    { cle: 'horaires', Icone: FaClock, libelle: libelles.horaires, valeur: contacts.horaires },
   ]
 
   // --- State du formulaire newsletter ---
@@ -114,7 +124,7 @@ function PiedDePage() {
 
         {/* ---------- Colonne 2 : navigation (ordinateur uniquement) ---------- */}
         <div className="pied-de-page__colonne pied-de-page__navigation">
-          <h3 className="pied-de-page__titre">Navigation</h3>
+          <h3 className="pied-de-page__titre">{titreNavigation}</h3>
           <ul className="pied-de-page__liste">
             {liensMenu.map((lien) => (
               <li key={lien.chemin}>
@@ -128,7 +138,7 @@ function PiedDePage() {
 
         {/* ---------- Colonne 3 : contact ---------- */}
         <div className="pied-de-page__colonne pied-de-page__contact">
-          <h3 className="pied-de-page__titre">Contact</h3>
+          <h3 className="pied-de-page__titre">{titreContact}</h3>
           <ul className="pied-de-page__liste pied-de-page__contacts">
             {lignesContact.map(({ cle, Icone, libelle, valeur, lien, externe }) => {
               // 📘 Si la ligne a un lien → <a>, sinon → <div>.
@@ -159,15 +169,13 @@ function PiedDePage() {
 
         {/* ---------- Colonne 4 : newsletter ---------- */}
         <div className="pied-de-page__colonne pied-de-page__newsletter">
-          <h3 className="pied-de-page__titre">Newsletter</h3>
-          <p className="pied-de-page__texte">
-            Recevez les prochains événements et programmes en avant-première.
-          </p>
+          <h3 className="pied-de-page__titre">{titreNewsletter}</h3>
+          <p className="pied-de-page__texte">{texteNewsletter}</p>
 
           {/* 📘 Affichage conditionnel avec l'opérateur ternaire :
               condition ? (si vrai) : (si faux) */}
           {estInscrit ? (
-            <p className="pied-de-page__merci">Merci, vous êtes inscrit(e) ✨</p>
+            <p className="pied-de-page__merci">{merci}</p>
           ) : (
             <form className="pied-de-page__formulaire" onSubmit={envoyerNewsletter}>
               {/* 📘 "Champ contrôlé" : React garde la valeur dans le state.
@@ -175,15 +183,15 @@ function PiedDePage() {
               <input
                 type="email"
                 required // le navigateur vérifie que c'est un email valide
-                placeholder="Votre adresse email"
+                placeholder={placeholderEmail}
                 value={email}
                 onChange={(evenement) => setEmail(evenement.target.value)}
                 className="pied-de-page__champ"
-                aria-label="Adresse email"
+                aria-label={libelleEmail}
               />
               <button type="submit" className="pied-de-page__envoyer">
                 {/* sur tablette, le bouton devient un rond avec une flèche (le texte est caché) */}
-                <span className="pied-de-page__envoyer-texte">S'inscrire</span>
+                <span className="pied-de-page__envoyer-texte">{sInscrire}</span>
                 <FaArrowRight className="pied-de-page__envoyer-fleche" aria-hidden="true" />
               </button>
             </form>
@@ -194,7 +202,7 @@ function PiedDePage() {
       {/* ---------- Barre du bas ---------- */}
       <div className="pied-de-page__bas">
         <div className="pied-de-page__bas-contenu">
-          <p>© {anneeEnCours} A.T.E.F — Edith Assona. Tous droits réservés.</p>
+          <p>© {anneeEnCours} A.T.E.F — Edith Assona. {droits}</p>
 
           <SignatureAdvisor className="pied-de-page__signature" />
 
@@ -207,7 +215,7 @@ function PiedDePage() {
             <button
               onClick={remonterEnHaut}
               className="pied-de-page__haut"
-              aria-label="Remonter en haut de la page"
+              aria-label={remonter}
             >
               <FaArrowUp />
             </button>

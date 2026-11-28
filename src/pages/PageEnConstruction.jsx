@@ -6,16 +6,24 @@
 
 import { Link } from 'react-router-dom'
 import './PageEnConstruction.css'
+import { useContenu } from '../i18n/LangueContext'
+import { useSEO } from '../seo/useSEO'
 
-function PageEnConstruction({ titre }) {
+// page : quelle page afficher ("actualites", "programme"…) → sert à choisir le bon titre traduit
+function PageEnConstruction({ page }) {
+  const { titres, texte, retour } = useContenu().contenuEnConstruction
+  const titre = titres[page]
+  // indexer: false → Google ne garde pas ces pages vides (ni la page introuvable)
+  useSEO({ titre, indexer: false })
+
   return (
     <main className="page-en-construction">
       <h1 className="texte-manuscrit page-en-construction__titre">{titre}</h1>
-      <p>Cette page arrive bientôt.</p>
+      <p>{texte}</p>
       {/* Link (React Router) change de page SANS recharger le site.
           Pour les liens internes, on utilise Link plutôt que <a>. */}
       <Link to="/" className="page-en-construction__retour">
-        ← Retour à l'accueil
+        {retour}
       </Link>
     </main>
   )
