@@ -1,0 +1,30 @@
+# =============================================================
+# Caddyfile — le serveur web public devant l'API
+#
+# Caddy obtient et renouvelle TOUT SEUL le certificat HTTPS (Let's Encrypt)
+# pour le domaine indiqué dans .env (DOMAINE_API, ex : api.mondomaine.com).
+# Condition : ce domaine doit pointer vers l'IP du VPS (enregistrement DNS "A").
+# =============================================================
+
+{$DOMAINE_API} {
+	# Compression des réponses (JSON plus léger)
+	encode zstd gzip
+
+	# Les images de /uploads ne changent jamais (nom unique) : cache navigateur 30 jours
+	@images path /uploads/*
+	header @images Cache-Control "public, max-age=2592000, immutable"
+
+	# Petites protections standard
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Limite la taille des envois (images de 10 Mo max côté API, un peu de marge ici)
+	request_body {
+		max_size 12MB
+	}
+
+	reverse_proxy api:8000
+}

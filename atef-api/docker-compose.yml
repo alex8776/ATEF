@@ -1,0 +1,77 @@
+# =============================================================
+# docker-compose.yml — l'API ATEF en production sur un VPS (Hostinger KVM 1, Ubuntu)
+#
+# 3 "services" (conteneurs) :
+#   - mysql : la base de données (jamais exposée sur Internet)
+#   - api   : FastAPI (joignable seulement par Caddy)
+#   - caddy : le serveur web public, avec HTTPS automatique (Let's Encrypt)
+#
+# Les données qui doivent survivre aux mises à jour sont dans des "volumes" :
+#   - donnees-mysql : la base
+#   - uploads       : les images envoyées depuis l'admin
+#   - caddy-donnees : les certificats HTTPS
+#
+# Réglages : fichier .env à côté de ce fichier (modèle : .env.production.example)
+# Lancer :   docker compose up -d --build
+# Guide complet : DEPLOIEMENT.md
+# =============================================================
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: atef
+      MYSQL_USER: atef
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD manque dans .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD manque dans .env}
+    # utf8mb4 : accents, caractères portugais, émojis
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - donnees-mysql:/var/lib/mysql
+    # L'API attend que MySQL soit vraiment prêt avant de démarrer
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://atef:${MYSQL_PASSWORD}@mysql:3306/atef?charset=utf8mb4
+      CLE_SECRETE: ${CLE_SECRETE:?CLE_SECRETE manque dans .env}
+      DUREE_JETON_HEURES: ${DUREE_JETON_HEURES:-12}
+      ORIGINES_AUTORISEES: ${ORIGINES_AUTORISEES:-https://alex8776.github.io}
+      TAILLE_MAX_IMAGE_MO: ${TAILLE_MAX_IMAGE_MO:-10}
+      DOSSIER_UPLOADS: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    # Pas de "ports:" : l'API n'est joignable que par Caddy, à l'intérieur de Docker
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAINE_API: ${DOMAINE_API:?DOMAINE_API manque dans .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-donnees:/data
+      - caddy-config:/config
+
+volumes:
+  donnees-mysql:
+  uploads:
+  caddy-donnees:
+  caddy-config:
