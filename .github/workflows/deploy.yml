@@ -1,64 +1,55 @@
 # =============================================================
-# Déploiement automatique sur GitHub Pages
-# À chaque "git push" sur la branche main, GitHub :
-#   1. installe les dépendances (npm ci)
-#   2. construit le site (npm run build → dossier dist/)
-#   3. publie le dossier dist/ sur GitHub Pages
+# Déploiement automatique sur le VPS Hetzner (site + API, dans Docker)
+#
+# À chaque "git push" sur main (ou bouton "Run workflow"), GitHub se connecte
+# au VPS en SSH et lance, dans /opt/ATEF :
+#   1. git pull                        → récupère le nouveau code
+#   2. docker compose up -d --build    → reconstruit l'API et l'image Caddy
+#                                        (qui contient le site React construit)
+#                                        La base et les images envoyées sont conservées.
+#   3. docker image prune -f           → supprime les anciennes images (place disque)
+#
+# Secrets à créer (Settings → Secrets and variables → Actions → onglet "Secrets") :
+#   SSH_KEY  : la clé PRIVÉE de déploiement (tout le fichier, BEGIN … END compris)
+#   VPS_HOST : l'adresse IP du VPS
 # =============================================================
-name: Déployer sur GitHub Pages
+name: Déployer sur le VPS
 
 on:
   push:
     branches: [main]
   workflow_dispatch: # permet aussi de lancer le déploiement à la main depuis l'onglet "Actions"
 
-# Autorisations nécessaires pour publier sur GitHub Pages
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-# Un seul déploiement à la fois
+# Un seul déploiement à la fois : le suivant attend la fin du précédent
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: deploiement-vps
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 30
     steps:
-      - name: Récupérer le code
-        uses: actions/checkout@v4
+      - name: Préparer la clé SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploiement
+          chmod 600 ~/.ssh/id_deploiement
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
 
-      - name: Installer Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Installer les dépendances
-        run: npm ci
-
-      - name: Construire le site
-        run: npm run build
-
-      # GitHub Pages ne connaît pas les routes de React Router (/a-propos, /actualites…) :
-      # si on recharge une de ces pages, il renvoie sa page 404.html.
-      # En copiant index.html dans 404.html, c'est React qui s'affiche et qui gère la route.
-      - name: Gérer les routes React (404.html)
-        run: cp dist/index.html dist/404.html
-
-      - name: Préparer les fichiers pour Pages
-        uses: actions/configure-pages@v5
-
-      - name: Envoyer le dossier dist
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-      - name: Publier sur GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Mettre à jour et redémarrer sur le VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          ssh -i ~/.ssh/id_deploiement root@"$VPS_HOST" '
+            set -e
+            cd /opt/ATEF
+            git pull --ff-only
+            cd atef-api
+            docker compose up -d --build
+            docker image prune -f
+            docker compose ps
+          '

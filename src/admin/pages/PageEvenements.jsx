@@ -52,10 +52,13 @@ function FormulaireEvenement({ evenement, quandEnregistre, annuler }) {
       return
     }
     setEnvoiEnCours(true)
+    let lien = valeurs.lien.trim()
+    // "www.monsite.com" → "https://www.monsite.com" (sinon le navigateur le prendrait pour une page du site)
+    if (lien && !/^(\/|#|https?:\/\/)/.test(lien)) lien = `https://${lien}`
     const corps = {
       ...valeurs,
       date_evenement: valeurs.date_evenement || null, // champ vide → pas de date
-      lien: valeurs.lien.trim() || null,
+      lien: lien || null,
     }
     try {
       if (evenement?.id) {

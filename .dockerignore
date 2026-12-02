@@ -1,0 +1,21 @@
+# Fichiers à NE PAS envoyer à Docker (Dockerfile à la racine : site + API)
+node_modules
+dist
+.git
+.github
+Claude outputs
+_installation
+
+# Réglages locaux et mots de passe : jamais dans l'image
+**/.env
+**/.env.*
+
+# Côté API : environnement Python local, images envoyées, sauvegardes, tests
+atef-api/venv
+atef-api/.venv
+atef-api/uploads
+atef-api/sauvegardes
+atef-api/tests
+atef-api/.pytest_cache
+**/__pycache__
+**/*.pyc

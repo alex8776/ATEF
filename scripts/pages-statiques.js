@@ -1,8 +1,8 @@
 // =============================================================
 // pages-statiques.js — lancé automatiquement après "vite build" (voir package.json)
 //
-// Pourquoi ? Le site est une application React : sans ce script, GitHub Pages
-// n'a qu'UN fichier (index.html). Pour /ATEF/a-propos il renvoie sa page 404,
+// Pourquoi ? Le site est une application React : sans ce script, le site
+// n'a qu'UN fichier (index.html) : pour /a-propos, il n'y a pas de vraie page,
 // et Google, WhatsApp, Facebook voient alors une "erreur 404" avec le titre de l'accueil.
 //
 // Ce script crée, dans dist/ :
@@ -19,6 +19,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { loadEnv } from 'vite'
 import contenuFr from '../src/data/contenu.fr.js'
 import { URL_SITE } from '../src/data/commun.js'
 import { fusionner } from '../src/utils/fusion.js'
@@ -26,11 +27,16 @@ import { fusionner } from '../src/utils/fusion.js'
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = join(RACINE, 'dist')
 const URL_PAR_DEFAUT = 'https://alex8776.github.io/ATEF'
-const SITE = (process.env.VITE_URL_SITE || URL_SITE).replace(/\/$/, '')
-const API = (process.env.VITE_API_URL || '').replace(/\/$/, '')
+
+// 📘 Node ne lit pas tout seul les fichiers .env / .env.local (c'est Vite qui le fait, pour lui-même).
+// loadEnv() lit les mêmes fichiers que "vite build", pour que ce script utilise la même API que le site.
+// Les variables déjà définies (ex : GitHub Actions) restent prioritaires.
+const variables = { ...loadEnv('production', RACINE, 'VITE_'), ...process.env }
+const SITE = (variables.VITE_URL_SITE || URL_SITE).replace(/\/$/, '')
+const API = (variables.VITE_API_URL || '').replace(/\/$/, '')
 const LANGUES = ['fr', 'en', 'pt']
 
-// "/a-propos" → "https://…/ATEF/a-propos/" (+ ?lang=xx)
+// "/a-propos" → "https://mondomaine.com/a-propos/" (+ ?lang=xx)
 function urlComplete(chemin, langue = 'fr') {
   const cheminPropre = chemin === '/' ? '/' : `${chemin.replace(/\/+$/, '')}/`
   return SITE + cheminPropre + (langue === 'fr' ? '' : `?lang=${langue}`)
@@ -139,7 +145,7 @@ async function main() {
 
   // Préchargement du portrait (la plus grande image en haut de page)
   const fichiersAssets = await readdir(join(DIST, 'assets'))
-  const base = new URL(`${SITE}/`).pathname // "/ATEF/"
+  const base = '/' // le site est à la racine du domaine (base de vite.config.js)
   const imagesAdmin = site?.parametres?.images || {}
   const prechargementAccueil = creerPrechargement(fichiersAssets, base, imagesAdmin.portraitAccueil, {
     nom: 'edith-portrait',
@@ -226,13 +232,13 @@ ${LANGUES.map((autre) => `    <xhtml:link rel="alternate" hreflang="${autre}" hr
   await ecrire('sitemap.xml', sitemap)
 
   // robots.txt : tout est autorisé sauf l'admin
-  const cheminBase = new URL(`${SITE}/`).pathname // "/ATEF/"
+  const cheminBase = '/'
   await ecrire(
     'robots.txt',
     `User-agent: *\nAllow: /\nDisallow: ${cheminBase}admin\n\nSitemap: ${SITE}/sitemap.xml\n`,
   )
 
-  // 404.html : la page de secours de GitHub Pages (elle laisse React afficher la bonne page)
+  // 404.html : page de secours (noindex) qui laisse React afficher la bonne page
   await ecrire('404.html', gabarit.replace(/(<meta name="robots" content=")[^"]*(")/, '$1noindex$2'))
 
   console.log(

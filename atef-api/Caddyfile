@@ -1,0 +1,39 @@
+# =============================================================
+# Caddyfile — la porte d'entrée publique du VPS
+#
+# Tout passe par UN seul domaine (DOMAINE_SITE, ex : mondomaine.com) et part
+# vers le conteneur "api", qui sert lui-même :
+#   /api/...  → l'API FastAPI (et les images : /api/uploads/...)
+#   /...      → le site React
+#
+# Caddy obtient et renouvelle TOUT SEUL le certificat HTTPS (Let's Encrypt).
+# Condition : le domaine doit pointer vers l'IP du VPS (enregistrement DNS "A").
+# =============================================================
+
+{$DOMAINE_SITE} {
+	# Compression (HTML, JS, CSS, JSON plus légers)
+	encode zstd gzip
+
+	# Les fichiers de /assets ont un code dans leur nom (index-Ab12Cd34.js) :
+	# ils ne changent jamais → cache navigateur 1 an
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# Les images envoyées depuis l'admin ont un nom unique → cache navigateur 30 jours
+	@images path /api/uploads/*
+	header @images Cache-Control "public, max-age=2592000, immutable"
+
+	# Petites protections standard
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Limite la taille des envois (images de 10 Mo max côté API, un peu de marge ici)
+	request_body {
+		max_size 12MB
+	}
+
+	reverse_proxy api:8000
+}

@@ -40,7 +40,7 @@ function BoutonDore({
   )
 
   // Lien vers une page du site ("/a-propos"…) → <Link> de React Router :
-  // pas de rechargement, et le sous-dossier /ATEF/ de GitHub Pages est ajouté tout seul.
+  // pas de rechargement de la page.
   if (lien.startsWith('/')) {
     return (
       <Link to={lien} className={classes}>

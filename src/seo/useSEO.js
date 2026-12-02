@@ -25,14 +25,14 @@ import { URL_SITE } from '../data/commun'
 // Code de langue au format attendu par Facebook (og:locale)
 export const LOCALES = { fr: 'fr_FR', en: 'en_GB', pt: 'pt_PT' }
 
-// "/a-propos" → "https://…/ATEF/a-propos/" (+ "?lang=en" pour l'anglais et le portugais)
-// Le "/" final évite une redirection de GitHub Pages (a-propos → a-propos/)
+// "/a-propos" → "https://mondomaine.com/a-propos/" (+ "?lang=en" pour l'anglais et le portugais)
+// Le "/" final correspond aux pages a-propos/index.html créées au build
 export function urlComplete(chemin, langue = 'fr') {
   const cheminPropre = chemin === '/' ? '/' : `${chemin.replace(/\/+$/, '')}/`
   return URL_SITE + cheminPropre + (langue === 'fr' ? '' : `?lang=${langue}`)
 }
 
-// Image relative ("/ATEF/assets/x.webp") → adresse complète (obligatoire pour Open Graph)
+// Image relative ("/assets/x.webp") → adresse complète (obligatoire pour Open Graph)
 function imageComplete(image) {
   if (!image) return `${URL_SITE}/og-image.jpg`
   if (/^https?:\/\//.test(image)) return image

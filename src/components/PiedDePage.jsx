@@ -102,13 +102,14 @@ function PiedDePage() {
           <p className="pied-de-page__slogan">{slogan}</p>
 
           <div className="pied-de-page__reseaux">
-            {reseauxSociaux.map(({ reseau, url }) => {
+            {reseauxSociaux.map(({ reseau, url }, index) => {
               // On récupère le composant icône correspondant au réseau.
               // Majuscule obligatoire : React ne reconnaît un composant que s'il commence par une majuscule.
               const Icone = iconesReseaux[reseau]
               return (
                 <a
-                  key={reseau}
+                  // reseau + position : 2 liens du même réseau (ajoutés dans l'admin) restent distincts
+                  key={`${reseau}-${index}`}
                   href={url}
                   target="_blank"          // ouvre dans un nouvel onglet
                   rel="noopener noreferrer" // sécurité obligatoire avec target="_blank"

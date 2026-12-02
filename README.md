@@ -48,16 +48,26 @@ Les commentaires marqués 📘 expliquent un concept React la première fois qu'
 
 Le panel admin (`/admin`) permet de tout gérer sans toucher au code : textes (FR/EN/PT),
 événements, actualités, images, contacts et réseaux sociaux. Il a besoin de l'API
-(dossier `atef-api`, voir son README).
+(dossier **`atef-api/`** de ce dépôt, FastAPI + MySQL, voir son README).
 
-1. Lance l'API (`uvicorn app.main:app --reload` dans `atef-api`).
-2. Copie `.env.example` en `.env.local` (contient `VITE_API_URL=http://localhost:8000`).
-3. `npm.cmd run dev` puis ouvre http://localhost:5173/ATEF/admin
+**En local** : double-clic sur `lancer-atef.bat` (lance l'API + le site et ouvre l'admin), ou :
+
+1. Lance l'API : `cd D:\ATF\atef\atef-api` puis `.\venv\Scripts\python.exe -m uvicorn app.main:app --reload`
+2. `.env.local` (déjà créé, ignoré par Git) contient `VITE_API_URL=http://localhost:8000`
+   (modèle : `.env.example`).
+3. `npm.cmd run dev` puis ouvre http://localhost:5173/admin
 
 Sans API, le site fonctionne quand même avec les textes et images du code.
 Les modifications faites dans l'admin passent toujours avant les textes du code.
 
-En ligne : ajoute la variable `VITE_API_URL` dans GitHub → Settings → Secrets and variables → Actions → Variables.
+**En ligne** : le site et l'API tournent dans Docker sur un VPS Hetzner. Le `Dockerfile` à la
+racine construit le site dans l'image Caddy ; `VITE_API_URL` et `VITE_URL_SITE` y sont passées
+automatiquement depuis `atef-api/.env` du serveur (`DOMAINE_API`, `DOMAINE_SITE`).
+Chaque `git push` sur `main` redéploie tout (`.github/workflows/deploy.yml`).
+Guide complet : [atef-api/DEPLOIEMENT.md](atef-api/DEPLOIEMENT.md).
+
+> Après avoir publié un article, relance le déploiement : le build lui crée une vraie page HTML
+> (titre, image, description pour Google et les aperçus WhatsApp/Facebook).
 
 ## Référencement (SEO)
 
@@ -71,7 +81,7 @@ En ligne : ajoute la variable `VITE_API_URL` dans GitHub → Settings → Secret
   Les articles publiés sont inclus si l'API répond pendant le build (`VITE_API_URL`).
 - **Image de partage** : `public/og-image.jpg` (1200 × 630).
 - Après la mise en ligne : ajoute le site dans Google Search Console et envoie
-  `https://alex8776.github.io/ATEF/sitemap.xml`.
+  `https://<DOMAINE_SITE>/sitemap.xml`.
 
 ## Ajouter une page
 

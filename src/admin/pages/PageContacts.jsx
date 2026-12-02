@@ -18,7 +18,17 @@ const RESEAUX = [
   { code: 'x', nom: 'X (Twitter)' },
 ]
 
+// 📘 La page "enveloppe" : elle recrée le formulaire (grâce à "key") quand les coordonnées
+// enregistrées changent — par exemple quand l'API répond APRÈS l'ouverture de la page.
+// Sans ça, le formulaire garderait les coordonnées d'exemple (data/commun.js)
+// et "Enregistrer" écraserait les vraies.
 function PageContacts() {
+  const { parametres } = useParametres()
+  const versionEnregistree = JSON.stringify([parametres.contacts, parametres.reseauxSociaux])
+  return <FormulaireContacts key={versionEnregistree} />
+}
+
+function FormulaireContacts() {
   const { notifier } = useAdmin()
   const { parametres, enregistrerParametres } = useParametres()
   const [contacts, setContacts] = useState(parametres.contacts)

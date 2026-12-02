@@ -4,8 +4,8 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  // 📘 Sur GitHub Pages, le site est servi à l'adresse https://alex8776.github.io/ATEF/
-  // "base" indique à Vite ce sous-dossier, pour que les images, le CSS et le JS
-  // soient cherchés au bon endroit. (Si tu changes le nom du dépôt, change-le ici aussi.)
-  base: '/ATEF/',
+  // 📘 Le site est servi à la racine de son domaine (https://mondomaine.com/) par Caddy, sur le VPS.
+  // "base" indique à Vite où chercher les images, le CSS et le JS. React Router
+  // le reprend tout seul (basename={import.meta.env.BASE_URL} dans main.jsx).
+  base: '/',
 })

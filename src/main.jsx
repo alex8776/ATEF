@@ -26,7 +26,7 @@ createRoot(elementRacine).render(
   // StrictMode : mode "strict" de React, affiche des avertissements
   // utiles dans la console pendant le développement (aucun effet en production)
   <StrictMode>
-    {/* basename : le site vit dans le sous-dossier /ATEF/ (voir "base" dans vite.config.js).
+    {/* basename : reprend "base" de vite.config.js ("/" : le site est à la racine du domaine).
         import.meta.env.BASE_URL contient cette valeur : React Router l'ajoute à tous les liens. */}
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <LangueProvider>

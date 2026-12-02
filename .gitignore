@@ -27,3 +27,6 @@ dist-ssr
 _installation/
 installer-admin.*
 lancer-atef.bat
+
+# Réglages locaux (mots de passe, adresses) : jamais sur GitHub
+.env

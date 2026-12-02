@@ -1,0 +1,100 @@
+# =============================================================
+# docker-compose.yml — ATEF en production sur un VPS Hetzner (Ubuntu)
+#
+# 4 "services" (conteneurs) :
+#   - mysql : la base de données (jamais exposée sur Internet)
+#   - api   : LE conteneur de l'application = le site React + l'API FastAPI
+#             (image construite par le Dockerfile à la racine du dépôt)
+#             /api/... → l'API   |   le reste → le site
+#   - nginx   : la porte d'entrée publique (reverse proxy HTTPS, ports 80/443)
+#   - certbot : obtient et renouvelle le certificat HTTPS (Let's Encrypt)
+#
+# Les données qui doivent survivre aux mises à jour sont dans des "volumes" :
+#   - donnees-mysql : la base
+#   - uploads       : les images envoyées depuis l'admin
+#   - certificats   : les certificats HTTPS (Let's Encrypt)
+#
+# Réglages : fichier .env à côté de ce fichier (modèle : .env.production.example)
+# Lancer :   docker compose up -d --build
+# Guide complet : DEPLOIEMENT.md
+# =============================================================
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: atef
+      MYSQL_USER: atef
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD manque dans .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD manque dans .env}
+    # utf8mb4 : accents, caractères portugais, émojis
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - donnees-mysql:/var/lib/mysql
+    # L'application attend que MySQL soit vraiment prêt avant de démarrer
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # Le site + l'API dans un seul conteneur
+  api:
+    build:
+      context: ..          # racine du dépôt : Dockerfile qui construit le site PUIS l'API
+      args:
+        # PROTOCOLE : https en production (défaut), http pour tester en local (http://localhost)
+        VITE_API_URL: ${PROTOCOLE:-https}://${DOMAINE_SITE:?DOMAINE_SITE manque dans .env}/api
+        VITE_URL_SITE: ${PROTOCOLE:-https}://${DOMAINE_SITE}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://atef:${MYSQL_PASSWORD}@mysql:3306/atef?charset=utf8mb4
+      CLE_SECRETE: ${CLE_SECRETE:?CLE_SECRETE manque dans .env}
+      DUREE_JETON_HEURES: ${DUREE_JETON_HEURES:-12}
+      ORIGINES_AUTORISEES: ${ORIGINES_AUTORISEES:?ORIGINES_AUTORISEES manque dans .env (ex https://mondomaine.com)}
+      TAILLE_MAX_IMAGE_MO: ${TAILLE_MAX_IMAGE_MO:-10}
+      DOSSIER_UPLOADS: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    # Pas de "ports:" : l'application n'est joignable que par nginx, à l'intérieur de Docker
+
+  # Reverse proxy public : HTTPS, compression, cache, puis tout vers "api"
+  nginx:
+    build: ./nginx
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAINE_SITE: ${DOMAINE_SITE:?DOMAINE_SITE manque dans .env}
+    volumes:
+      - certificats:/etc/letsencrypt
+      - defi-letsencrypt:/var/www/certbot:ro
+
+  # Certificat HTTPS : 1re demande puis renouvellement automatique
+  certbot:
+    image: certbot/certbot
+    restart: unless-stopped
+    depends_on:
+      - nginx
+    entrypoint: ["/bin/sh", "/certbot.sh"]
+    environment:
+      DOMAINE_SITE: ${DOMAINE_SITE}
+      EMAIL_LETSENCRYPT: ${EMAIL_LETSENCRYPT:-}
+    volumes:
+      - ./nginx/certbot.sh:/certbot.sh:ro
+      - certificats:/etc/letsencrypt
+      - defi-letsencrypt:/var/www/certbot
+
+volumes:
+  donnees-mysql:
+  uploads:
+  certificats:
+  defi-letsencrypt:

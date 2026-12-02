@@ -1,0 +1,13 @@
+# Fichiers à NE PAS copier dans l'image Docker
+.env
+.env.*
+!.env.production.example
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+uploads/
+sauvegardes/
+tests/
+.git/

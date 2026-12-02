@@ -19,7 +19,7 @@ const TRADUCTION_VIDE = { titre: '', resume: '', contenu: '' }
 function creerSlug(texte) {
   return texte
     .normalize('NFD') // sépare les accents des lettres…
-    .replace(/[̀-ͯ]/g, '') // …puis les supprime
+    .replace(/[̀-ͯ]/g, '') // …puis les supprime (̀-ͯ = les accents "détachés")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
