@@ -12,7 +12,8 @@ import OngletsLangues from '../composants/OngletsLangues'
 import ChampImage from '../composants/ChampImage'
 import ZoneTexte from '../composants/ZoneTexte'
 
-const TRADUCTION_VIDE = { titre: '', description: '' }
+// alt_image : texte qui décrit la photo (Google Images, lecteurs d'écran pour malvoyants)
+const TRADUCTION_VIDE = { titre: '', description: '', alt_image: '' }
 
 const EVENEMENT_VIDE = {
   lieu: '',
@@ -96,7 +97,7 @@ function FormulaireEvenement({ evenement, quandEnregistre, annuler }) {
             <input
               value={valeurs.lien}
               onChange={(e) => changer('lien', e.target.value)}
-              placeholder="/actualites/mon-article  ou  https://…"
+              placeholder="/fr/actualites/mon-article  ou  https://…"
               maxLength={300}
             />
           </label>
@@ -118,6 +119,16 @@ function FormulaireEvenement({ evenement, quandEnregistre, annuler }) {
         <label className="admin-champ">
           <span>Description</span>
           <ZoneTexte value={traduction.description} onChange={(e) => changerTraduction('description', e.target.value)} lignesMin={4} />
+        </label>
+        <label className="admin-champ">
+          <span>Description de la photo (texte alternatif, pour Google et les malvoyants)</span>
+          {/* "|| ''" : les événements créés avant cette version n'ont pas encore ce champ */}
+          <input
+            value={traduction.alt_image || ''}
+            onChange={(e) => changerTraduction('alt_image', e.target.value)}
+            placeholder="Ex : Edith Assona sur scène devant 2 000 personnes à Kinshasa"
+            maxLength={200}
+          />
         </label>
         {langue !== 'fr' && <p className="admin-aide">Si le titre est vide, le site affiche la version française.</p>}
       </div>

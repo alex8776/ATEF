@@ -14,12 +14,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .config import DOSSIER_UPLOADS, ORIGINES_AUTORISEES
-from .database import Base, moteur
+from .database import Base, SessionLocale, moteur
 from .routes import articles, auth, evenements, images, site
+from .slugs import migrer_slugs
 
 # Crée les tables dans MySQL si elles n'existent pas encore
 # (la base elle-même, "atef", doit avoir été créée avant — voir README)
 Base.metadata.create_all(moteur)
+
+# Migration des données (sans changer la structure des tables) : slugs anglais/portugais
+# des articles créés avant la version "SEO". Ne fait rien si tout est déjà à jour.
+with SessionLocale() as session_migration:
+    nombre = migrer_slugs(session_migration)
+    if nombre:
+        logging.getLogger("atef").warning("Migration SEO : slugs traduits ajoutés à %s article(s)", nombre)
 
 app = FastAPI(title="API ATEF", description="API du site et du panel admin ATEF", version="1.0.0")
 

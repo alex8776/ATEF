@@ -2,6 +2,9 @@
 // PageArticles.jsx — écrire et publier les actualités (page /actualites)
 //
 // Le texte de l'article : un paragraphe par bloc, séparés par une LIGNE VIDE.
+//
+// Chaque langue a sa propre adresse (slug) et ses champs de référencement :
+//   /fr/actualites/mon-article   /en/news/my-article   /pt/noticias/o-meu-artigo
 // =============================================================
 
 import { useCallback, useEffect, useState } from 'react'
@@ -12,8 +15,22 @@ import { useAdmin } from '../contexteAdmin'
 import OngletsLangues from '../composants/OngletsLangues'
 import ChampImage from '../composants/ChampImage'
 import ZoneTexte from '../composants/ZoneTexte'
+import { adresse, SEGMENTS } from '../../data/adresses'
 
-const TRADUCTION_VIDE = { titre: '', resume: '', contenu: '' }
+// Champs d'une langue. Les 4 derniers servent au référencement (tous facultatifs) :
+//   slug             : la fin de l'adresse dans cette langue
+//   meta_titre       : le titre affiché par Google (vide = le titre de l'article)
+//   meta_description : le texte sous le titre dans Google (vide = le résumé)
+//   alt_image        : la description de l'image principale (Google Images, malvoyants)
+const TRADUCTION_VIDE = { titre: '', resume: '', contenu: '', slug: '', meta_titre: '', meta_description: '', alt_image: '' }
+
+// Longueurs conseillées par Google (au-delà, le texte est coupé dans les résultats)
+const LONGUEUR_CONSEILLEE = { meta_titre: 60, meta_description: 160 }
+
+// Pendant la frappe : minuscules, chiffres et tirets seulement (tirets de fin nettoyés à l'enregistrement)
+function nettoyerSlugPendantFrappe(texte) {
+  return texte.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-')
+}
 
 // "A21 Business Show à Kinshasa !" → "a21-business-show-a-kinshasa"
 function creerSlug(texte) {
@@ -45,8 +62,13 @@ function FormulaireArticle({ article, quandEnregistre, annuler }) {
       pt: { ...TRADUCTION_VIDE, ...article?.traductions?.pt },
     },
   }))
-  // Tant qu'on n'a pas touché au slug d'un nouvel article, il suit le titre français
-  const [slugAuto, setSlugAuto] = useState(estNouveau)
+  // Pour chaque langue : tant qu'on n'a pas touché à l'adresse, elle suit le titre de la langue.
+  // (Un article déjà enregistré garde ses adresses : changer une adresse casse les liens partagés.)
+  const [slugAuto, setSlugAuto] = useState(() => ({
+    fr: estNouveau,
+    en: !article?.traductions?.en?.slug,
+    pt: !article?.traductions?.pt?.slug,
+  }))
   const [langue, setLangue] = useState('fr')
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
 
@@ -55,9 +77,22 @@ function FormulaireArticle({ article, quandEnregistre, annuler }) {
   function changerTraduction(champ, valeur) {
     setValeurs((v) => {
       const nouvelles = { ...v, traductions: { ...v.traductions, [langue]: { ...v.traductions[langue], [champ]: valeur } } }
-      if (slugAuto && langue === 'fr' && champ === 'titre') nouvelles.slug = creerSlug(valeur)
+      if (slugAuto[langue] && champ === 'titre') {
+        // Le slug français est rangé à part (champ "slug" de l'article), les autres dans leur langue
+        if (langue === 'fr') nouvelles.slug = creerSlug(valeur)
+        else nouvelles.traductions[langue].slug = creerSlug(valeur)
+      }
       return nouvelles
     })
+  }
+
+  // L'adresse de la langue affichée (le français est dans valeurs.slug)
+  const slugAffiche = langue === 'fr' ? valeurs.slug : valeurs.traductions[langue].slug
+  function changerSlug(texte) {
+    setSlugAuto((auto) => ({ ...auto, [langue]: false }))
+    const slug = nettoyerSlugPendantFrappe(texte)
+    if (langue === 'fr') changer('slug', slug)
+    else changerTraduction('slug', slug)
   }
 
   const alertes = { en: !valeurs.traductions.en.titre, pt: !valeurs.traductions.pt.titre }
@@ -70,7 +105,11 @@ function FormulaireArticle({ article, quandEnregistre, annuler }) {
       return
     }
     setEnvoiEnCours(true)
-    const corps = { ...valeurs, slug: creerSlug(valeurs.slug), date_publication: valeurs.date_publication || null }
+    // Slugs nettoyés (tirets de fin…). Un slug anglais/portugais vide est fabriqué par l'API.
+    const traductions = Object.fromEntries(
+      Object.entries(valeurs.traductions).map(([code, texte]) => [code, { ...texte, slug: creerSlug(texte.slug || '') }]),
+    )
+    const corps = { ...valeurs, traductions, slug: creerSlug(valeurs.slug), date_publication: valeurs.date_publication || null }
     try {
       if (estNouveau) {
         await appelerApiAdmin('/admin/articles', { methode: 'POST', corps })
@@ -94,22 +133,6 @@ function FormulaireArticle({ article, quandEnregistre, annuler }) {
 
       <div className="admin-formulaire-deux-colonnes">
         <div className="admin-pile">
-          <label className="admin-champ">
-            <span>Adresse de l’article</span>
-            <div className="admin-champ-prefixe">
-              <span>/actualites/</span>
-              <input
-                value={valeurs.slug}
-                onChange={(e) => {
-                  setSlugAuto(false)
-                  // pendant la frappe on garde les tirets de fin (nettoyés à l'enregistrement)
-                  changer('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-'))
-                }}
-                required
-                minLength={2}
-              />
-            </div>
-          </label>
           <label className="admin-champ">
             <span>Date de publication</span>
             <input type="date" value={valeurs.date_publication} onChange={(e) => changer('date_publication', e.target.value)} />
@@ -136,7 +159,44 @@ function FormulaireArticle({ article, quandEnregistre, annuler }) {
           <span>Texte de l’article — laisse une ligne vide entre deux paragraphes</span>
           <ZoneTexte value={traduction.contenu} onChange={(e) => changerTraduction('contenu', e.target.value)} lignesMin={10} />
         </label>
+        <p className="admin-aide">
+          Astuce référencement : commence par une phrase qui résume l’article, puis découpe-le en parties avec des intertitres.
+        </p>
         {langue !== 'fr' && <p className="admin-aide">Si le titre est vide, le site affiche la version française.</p>}
+
+        {/* ---------- Référencement (Google, réseaux sociaux, IA) ---------- */}
+        <h3 className="admin-sous-titre">Référencement ({langue.toUpperCase()})</h3>
+        <label className="admin-champ">
+          <span>Adresse de l’article {langue === 'fr' ? '*' : '(vide = fabriquée à partir du titre)'}</span>
+          <div className="admin-champ-prefixe">
+            <span>/{langue}/{SEGMENTS.actualites[langue]}/</span>
+            <input value={slugAffiche} onChange={(e) => changerSlug(e.target.value)} required={langue === 'fr'} minLength={2} />
+          </div>
+        </label>
+        <ChampCompte
+          libelle="Titre pour Google (vide = titre de l’article)"
+          valeur={traduction.meta_titre}
+          maximum={LONGUEUR_CONSEILLEE.meta_titre}
+          onChange={(valeur) => changerTraduction('meta_titre', valeur)}
+          exemple={traduction.titre}
+        />
+        <ChampCompte
+          libelle="Description pour Google (vide = résumé de l’article)"
+          valeur={traduction.meta_description}
+          maximum={LONGUEUR_CONSEILLEE.meta_description}
+          onChange={(valeur) => changerTraduction('meta_description', valeur)}
+          exemple={traduction.resume}
+          zoneTexte
+        />
+        <label className="admin-champ">
+          <span>Description de l’image principale (texte alternatif)</span>
+          <input
+            value={traduction.alt_image}
+            onChange={(e) => changerTraduction('alt_image', e.target.value)}
+            placeholder="Ex : Edith Assona remet un trophée sur la scène du A21 Business Show"
+            maxLength={200}
+          />
+        </label>
       </div>
 
       <div className="admin-actions">
@@ -148,6 +208,23 @@ function FormulaireArticle({ article, quandEnregistre, annuler }) {
         </button>
       </div>
     </form>
+  )
+}
+
+// Un champ texte avec un compteur de caractères (orange au-delà de la longueur conseillée)
+function ChampCompte({ libelle, valeur, maximum, onChange, exemple, zoneTexte = false }) {
+  const longueur = valeur.length
+  const Champ = zoneTexte ? ZoneTexte : 'input'
+  return (
+    <label className="admin-champ">
+      <span>
+        {libelle}{' '}
+        <small className={longueur > maximum ? 'admin-compteur admin-compteur--trop' : 'admin-compteur'}>
+          {longueur}/{maximum}
+        </small>
+      </span>
+      <Champ value={valeur} onChange={(e) => onChange(e.target.value)} placeholder={exemple} maxLength={zoneTexte ? 300 : 120} />
+    </label>
   )
 }
 
@@ -211,13 +288,13 @@ function PageArticles() {
             <div className="admin-ligne__texte">
               <strong>{article.traductions.fr.titre}</strong>
               <span className="admin-aide">
-                {article.date_publication || 'Sans date'} · /actualites/{article.slug}
+                {article.date_publication || 'Sans date'} · {adresse('article', 'fr', article.slug)}
               </span>
             </div>
             <span className={`admin-statut ${article.publie ? 'admin-statut--publie' : ''}`}>{article.publie ? 'Publié' : 'Brouillon'}</span>
             <div className="admin-ligne__actions">
               {article.publie && (
-                <Link to={`/actualites/${article.slug}`} target="_blank" className="admin-bouton-icone" aria-label="Voir sur le site">
+                <Link to={adresse('article', 'fr', article.slug)} target="_blank" className="admin-bouton-icone" aria-label="Voir sur le site">
                   <FaArrowUpRightFromSquare />
                 </Link>
               )}

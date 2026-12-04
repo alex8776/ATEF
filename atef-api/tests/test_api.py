@@ -109,6 +109,60 @@ def test_images():
     assert client.get("/admin/images", headers=h).json() == []
 
 
+def test_articles_slugs_par_langue():
+    h = entetes()
+    corps = {
+        "slug": "mon-article",
+        "publie": True,
+        "traductions": {
+            "fr": {"titre": "Mon article"},
+            "en": {"titre": "My great article", "meta_titre": "Great", "alt_image": "Edith on stage"},
+            "pt": {"titre": "", "slug": "o-meu-artigo"},
+        },
+    }
+    a = client.post("/admin/articles", json=corps, headers=h).json()
+    # EN : fabriqué à partir du titre anglais ; PT : celui donné ; FR recopié dans les traductions
+    assert a["traductions"]["en"]["slug"] == "my-great-article"
+    assert a["traductions"]["pt"]["slug"] == "o-meu-artigo"
+    assert a["traductions"]["fr"]["slug"] == "mon-article"
+    assert a["traductions"]["en"]["meta_titre"] == "Great"
+    # Lecture publique par slug DANS LA LANGUE
+    assert client.get("/articles/my-great-article?langue=en").json()["id"] == a["id"]
+    assert client.get("/articles/o-meu-artigo?langue=pt").json()["id"] == a["id"]
+    assert client.get("/articles/mon-article").json()["id"] == a["id"]
+    assert client.get("/articles/my-great-article?langue=fr").status_code == 404
+    # Slug mal formé refusé, slug anglais déjà pris → 409
+    mauvais = {**corps, "slug": "autre", "traductions": {"fr": {"titre": "A"}, "en": {"titre": "B", "slug": "Pas Bon"}}}
+    assert client.post("/admin/articles", json=mauvais, headers=h).status_code == 422
+    doublon = {**corps, "slug": "autre", "traductions": {"fr": {"titre": "A"}, "en": {"titre": "My great article"}}}
+    r = client.post("/admin/articles", json=doublon, headers=h)
+    assert r.status_code == 409 and "EN" in r.json()["detail"]
+    client.delete(f"/admin/articles/{a['id']}", headers=h)
+
+
+def test_migration_slugs_garde_la_date():
+    from datetime import datetime, timezone
+
+    from app.models import Article
+    from app.slugs import migrer_slugs
+
+    ancienne_date = datetime(2025, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
+    with SessionLocale() as s:
+        # Un article "d'avant" : pas de slug dans les traductions
+        s.add(Article(slug="ancien", publie=True, traductions={"fr": {"titre": "Ancien"}, "en": {"titre": "Old one"}}, modifie_le=ancienne_date))
+        s.commit()
+        assert migrer_slugs(s) == 1
+        assert migrer_slugs(s) == 0  # 2e passage : rien à faire
+    with SessionLocale() as s:
+        article = s.query(Article).filter_by(slug="ancien").one()
+        assert article.traductions["en"]["slug"] == "old-one"
+        assert article.traductions["pt"]["slug"] == "ancien"
+        assert article.modifie_le.replace(tzinfo=timezone.utc) == ancienne_date
+        s.delete(article)
+        s.commit()
+
+
+# En dernier : ce test bloque les connexions pendant 15 minutes
 def test_limite_essais_connexion():
     for _ in range(5):
         client.post("/auth/connexion", json={"email": "x@x.x", "mot_de_passe": "faux"})

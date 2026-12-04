@@ -1,16 +1,19 @@
 """
-articles.py — Les actualités (page /actualites)
+articles.py — Les actualités (pages /fr/actualites, /en/news, /pt/noticias)
+
+Chaque article a une adresse (slug) par langue : voir app/slugs.py
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import obtenir_session
 from ..models import Admin, Article
-from ..schemas import ArticleEntree, ArticleSortie
+from ..schemas import ArticleEntree, ArticleSortie, CodeLangue
 from ..securite import admin_connecte
+from ..slugs import slug_deja_pris, traductions_completees, trouver_article
 
 routeur = APIRouter(tags=["Actualités"])
 
@@ -23,8 +26,9 @@ def liste_publique(session: Session = Depends(obtenir_session)):
 
 
 @routeur.get("/articles/{slug}", response_model=ArticleSortie)
-def lire_article(slug: str, session: Session = Depends(obtenir_session)):
-    article = session.scalar(select(Article).where(Article.slug == slug, Article.publie.is_(True)))
+def lire_article(slug: str, langue: CodeLangue = Query("fr"), session: Session = Depends(obtenir_session)):
+    """Un article publié, à partir de son slug DANS LA LANGUE indiquée (?langue=en)."""
+    article = trouver_article(session, langue, slug)
     if article is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Article introuvable")
     return article
@@ -36,6 +40,15 @@ def liste_admin(session: Session = Depends(obtenir_session), _admin: Admin = Dep
 
 
 def _enregistrer(session: Session, article: Article):
+    # Slugs anglais/portugais vides → fabriqués à partir des titres traduits
+    article.traductions = traductions_completees(article)
+    langue = slug_deja_pris(session, article)
+    if langue:
+        session.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Un autre article utilise déjà cette adresse en {langue.upper()} : change le slug de cette langue",
+        )
     try:
         session.commit()
     except IntegrityError:

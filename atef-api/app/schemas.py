@@ -59,6 +59,8 @@ class ParametresSite(BaseModel):
 class TexteEvenement(BaseModel):
     titre: str = Field("", max_length=200)
     description: str = Field("", max_length=3000)
+    # Texte alternatif de l'image (lu par Google Images et les lecteurs d'écran)
+    alt_image: str = Field("", max_length=200)
 
 
 class EvenementEntree(BaseModel):
@@ -89,10 +91,19 @@ class TexteArticle(BaseModel):
     titre: str = Field("", max_length=200)
     resume: str = Field("", max_length=600)
     contenu: str = Field("", max_length=50000)
+    # ---- Référencement (tous facultatifs : vides = valeurs automatiques) ----
+    # Adresse dans cette langue : /en/news/<slug>. Vide = fabriquée à partir du titre.
+    # (Pour le français, c'est le champ "slug" de l'article qui compte.)
+    slug: str = Field("", max_length=190, pattern=r"^$|^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    # Titre et description affichés par Google. Vides = titre et résumé de l'article.
+    meta_titre: str = Field("", max_length=120)
+    meta_description: str = Field("", max_length=300)
+    # Texte alternatif de l'image principale
+    alt_image: str = Field("", max_length=200)
 
 
 class ArticleEntree(BaseModel):
-    # Lettres minuscules, chiffres et tirets : "a21-business-show-kinshasa"
+    # Slug FRANÇAIS — lettres minuscules, chiffres et tirets : "a21-business-show-kinshasa"
     slug: str = Field(min_length=2, max_length=190, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     date_publication: date | None = None
     image: str | None = Field(None, max_length=300)

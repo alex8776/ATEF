@@ -328,6 +328,25 @@
   padding-left: 2px;
 }
 
+/* Section "Référencement" des formulaires (articles) */
+.admin-sous-titre {
+  margin: 18px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--admin-bordure);
+  font-size: 1rem;
+}
+
+/* Compteur de caractères : "42/60", orange quand on dépasse la longueur conseillée */
+.admin-compteur {
+  font-weight: normal;
+  color: #7d776d;
+}
+
+.admin-compteur--trop {
+  color: #b9620f;
+  font-weight: 600;
+}
+
 .admin-formulaire-deux-colonnes {
   display: grid;
   grid-template-columns: 1fr 1fr;
