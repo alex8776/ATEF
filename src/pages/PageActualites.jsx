@@ -1,5 +1,5 @@
 // =============================================================
-// PageActualites.jsx — la liste des actualités (adresse "/actualites")
+// PageActualites.jsx — la liste des actualités (/fr/actualites, /en/news, /pt/noticias)
 // Les articles sont écrits et publiés depuis le panel admin.
 // =============================================================
 
@@ -9,7 +9,7 @@ import './PageActualites.css'
 import Apparition from '../components/Apparition'
 import { useContenu, useLangue } from '../i18n/LangueContext'
 import { apiDisponible, appelerApi, urlImage } from '../api/client'
-import { traductionArticle, formaterDateLongue } from './outilsArticles'
+import { adresseArticle, traductionArticle, formaterDateLongue } from './outilsArticles'
 import { useSEO } from '../seo/useSEO'
 
 function PageActualites() {
@@ -50,7 +50,7 @@ function PageActualites() {
           return (
             // delai : les cartes apparaissent l'une après l'autre (3 par ligne)
             <Apparition key={article.id} delai={(index % 3) * 100}>
-              <Link to={`/actualites/${article.slug}`} className="carte-article">
+              <Link to={adresseArticle(article, langue)} className="carte-article">
                 {article.image && (
                   <img src={urlImage(article.image)} alt="" loading="lazy" className="carte-article__image" />
                 )}

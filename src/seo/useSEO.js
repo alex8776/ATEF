@@ -5,6 +5,8 @@
 //   useSEO({ page: 'aPropos' })                         → textes de contenuSEO.pages.aPropos
 //   useSEO({ titre, description, image, type: 'article' }) → valeurs données directement
 //   useSEO({ titre, indexer: false })                   → page à ne pas mettre dans Google
+//   alternatives : { fr: '/fr/…', en: '/en/…' } → adresses de la page dans les autres langues
+//                  (par défaut : calculées à partir de l'adresse, voir data/adresses.js)
 //
 // Il met à jour, dans le <head> de la page :
 //   - le titre de l'onglet et la description (ce que Google affiche)
@@ -12,24 +14,31 @@
 //   - l'adresse "canonique" et les versions dans les autres langues (hreflang)
 //   - les données structurées (JSON-LD) pour les articles
 //
-// Ces balises sont aussi écrites "en dur" dans les pages générées au build
-// (scripts/pages-statiques.js) pour les robots qui n'exécutent pas JavaScript.
+// Ces balises sont AUSSI écrites par le serveur dans le HTML de chaque page
+// (atef-api/app/rendu.py), pour les robots qui n'exécutent pas JavaScript.
+// Ce hook les met à jour quand on change de page SANS recharger (clic sur un lien).
 // =============================================================
 
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useContenu, useLangue } from '../i18n/LangueContext'
-import { LANGUES } from '../data/contenu'
 import { URL_SITE } from '../data/commun'
+import { adresse, LANGUES_SITE, lireAdresse } from '../data/adresses'
 
 // Code de langue au format attendu par Facebook (og:locale)
 export const LOCALES = { fr: 'fr_FR', en: 'en_GB', pt: 'pt_PT' }
 
-// "/a-propos" → "https://mondomaine.com/a-propos/" (+ "?lang=en" pour l'anglais et le portugais)
-// Le "/" final correspond aux pages a-propos/index.html créées au build
-export function urlComplete(chemin, langue = 'fr') {
-  const cheminPropre = chemin === '/' ? '/' : `${chemin.replace(/\/+$/, '')}/`
-  return URL_SITE + cheminPropre + (langue === 'fr' ? '' : `?lang=${langue}`)
+// "/en/about" → "https://edithassona.com/en/about"
+export function urlComplete(chemin) {
+  return URL_SITE + chemin
+}
+
+// Adresses d'une page "fixe" dans les 3 langues : '/en/about' → { fr: '/fr/a-propos', en: '/en/about', pt: '/pt/sobre' }
+// (vide pour une page inconnue : pas de versions traduites)
+function alternativesParDefaut(chemin) {
+  const infos = lireAdresse(chemin)
+  if (!infos || infos.page === 'article') return {}
+  return Object.fromEntries(LANGUES_SITE.map((langue) => [langue, adresse(infos.page, langue)]))
 }
 
 // Image relative ("/assets/x.webp") → adresse complète (obligatoire pour Open Graph)
@@ -77,7 +86,7 @@ function lien(rel, valeur, hreflang) {
   )
 }
 
-export function useSEO({ page, titre, description, image, type = 'website', indexer = true, donneesStructurees } = {}) {
+export function useSEO({ page, titre, description, image, type = 'website', indexer = true, donneesStructurees, alternatives } = {}) {
   const { langue } = useLangue()
   const { contenuSEO } = useContenu()
   const { pathname } = useLocation()
@@ -88,7 +97,9 @@ export function useSEO({ page, titre, description, image, type = 'website', inde
   const descriptionFinale = description || textesPage.description || contenuSEO.descriptionParDefaut
   // Titre de l'onglet : "Actualités · A.T.E.F — Edith Assona" (l'accueil a déjà un titre complet)
   const titreOnglet = page === 'accueil' || !titreFinal ? titreFinal || contenuSEO.nomSite : `${titreFinal} · ${contenuSEO.nomSite}`
-  const urlPage = urlComplete(pathname, langue)
+  const urlPage = urlComplete(pathname)
+  // 📘 Texte plutôt qu'objet dans les dépendances de useEffect (même raison que jsonLd plus bas)
+  const versionsTexte = JSON.stringify(alternatives || alternativesParDefaut(pathname))
   const urlImage = imageComplete(image)
   // 📘 JSON.stringify : on compare les données structurées par leur texte,
   // sinon l'effet se relancerait à chaque affichage (nouvel objet à chaque fois)
@@ -113,10 +124,13 @@ export function useSEO({ page, titre, description, image, type = 'website', inde
     meta('name', 'twitter:description', descriptionFinale)
     meta('name', 'twitter:image', urlImage)
 
-    // Adresse officielle de la page + ses versions dans les autres langues
+    // Adresse officielle de la page + ses versions dans les autres langues (hreflang)
     lien('canonical', urlPage)
-    LANGUES.forEach(({ code }) => lien('alternate', urlComplete(pathname, code), code))
-    lien('alternate', urlComplete(pathname, 'fr'), 'x-default')
+    const versions = JSON.parse(versionsTexte)
+    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((element) => element.remove())
+    Object.entries(versions).forEach(([code, chemin]) => lien('alternate', urlComplete(chemin), code))
+    // x-default : la version proposée quand aucune langue ne correspond au visiteur → le français
+    if (versions.fr) lien('alternate', urlComplete(versions.fr), 'x-default')
 
     // Données structurées propres à la page (ex : un article)
     let script = document.getElementById('seo-donnees-page')
@@ -131,5 +145,5 @@ export function useSEO({ page, titre, description, image, type = 'website', inde
     } else if (script) {
       script.remove()
     }
-  }, [titreOnglet, titreFinal, descriptionFinale, urlPage, urlImage, type, indexer, langue, pathname, contenuSEO.nomSite, jsonLd])
+  }, [titreOnglet, titreFinal, descriptionFinale, urlPage, urlImage, type, indexer, langue, contenuSEO.nomSite, jsonLd, versionsTexte])
 }

@@ -7,6 +7,7 @@
 import { Link } from 'react-router-dom'
 import { FaArrowRight } from 'react-icons/fa6'
 import './BoutonDore.css'
+import { useLien } from '../i18n/LangueContext'
 
 // 📘 CONCEPT REACT : les "props"
 // Un composant est une fonction. Les props sont ses paramètres.
@@ -30,6 +31,8 @@ function BoutonDore({
   externe = false,
   className = '',
 }) {
+  // Traduit les liens internes dans la langue affichée
+  const lienLocalise = useLien()
   const classes = `bouton-dore bouton-dore--${variante} ${className}`
   const contenu = (
     <>
@@ -43,7 +46,8 @@ function BoutonDore({
   // pas de rechargement de la page.
   if (lien.startsWith('/')) {
     return (
-      <Link to={lien} className={classes}>
+      // lienLocalise : "/a-propos" → "/en/about" si le site est en anglais
+      <Link to={lienLocalise(lien)} className={classes}>
         {contenu}
       </Link>
     )

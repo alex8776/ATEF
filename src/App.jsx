@@ -5,8 +5,8 @@
 // et décide quelle page afficher selon l'adresse (le "routing").
 // =============================================================
 
-import { lazy, Suspense, useCallback, useState } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Fragment, lazy, Suspense, useCallback, useState } from 'react'
+import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 
 import EcranChargement from './components/EcranChargement'
 import BarreNavigation from './components/BarreNavigation'
@@ -18,6 +18,8 @@ import PageAPropos from './pages/PageAPropos'
 import PageEnConstruction from './pages/PageEnConstruction'
 import PageActualites from './pages/PageActualites'
 import PageArticle from './pages/PageArticle'
+import { adresse, LANGUES_SITE, lireAdresse, localiserChemin, SEGMENTS } from './data/adresses'
+import { languePreferee } from './i18n/LangueContext'
 
 // 📘 lazy() : le code de l'admin n'est téléchargé QUE si on va sur /admin.
 // Les visiteurs du site ne le chargent jamais → site plus léger.
@@ -34,6 +36,24 @@ function introDejaVue() {
   } catch {
     return false
   }
+}
+
+// Adresse "/" : on envoie le visiteur vers l'accueil de SA langue (/fr, /en ou /pt).
+// (Le serveur fait déjà cette redirection ; ceci sert en local avec "npm run dev".)
+function RedirectionAccueil() {
+  return <Navigate to={adresse('accueil', languePreferee())} replace />
+}
+
+// Adresse inconnue : c'est peut-être une ANCIENNE adresse (avant les langues dans l'URL),
+// par exemple "/a-propos?lang=en" ou "/actualites/mon-article" → on redirige vers la nouvelle.
+// Sinon : page 404.
+function AdresseInconnue() {
+  const { pathname, search, hash } = useLocation()
+  const langueAncienne = new URLSearchParams(search).get('lang')
+  const langue = LANGUES_SITE.includes(langueAncienne) ? langueAncienne : 'fr'
+  const nouvelle = localiserChemin(pathname, langue)
+  if (nouvelle !== pathname && lireAdresse(nouvelle)) return <Navigate to={nouvelle + hash} replace />
+  return <PageEnConstruction page="introuvable" />
 }
 
 function App() {
@@ -59,7 +79,8 @@ function App() {
   // Sur l'accueil, le footer fait partie des "cartes" de la page (voir PageAccueil.jsx).
   // On ne l'affiche donc ici que pour les autres pages.
   const { pathname } = useLocation()
-  const estAccueil = pathname === '/'
+  // Accueil = "/fr", "/en" ou "/pt"
+  const estAccueil = lireAdresse(pathname)?.page === 'accueil'
 
   // Le panel admin a sa propre mise en page (pas de menu ni de footer du site)
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
@@ -92,19 +113,29 @@ function App() {
           Chaque <Route> associe une adresse (path) à une page (element).
           Ajouter une page = ajouter une ligne ici + un lien dans data/contenu.js */}
       <Routes>
-        {/* On transmet l'info à la page d'accueil : son hero attend la fin
-            du chargement pour lancer ses animations */}
-        <Route path="/" element={<PageAccueil estPret={siteVisible} />} />
-        <Route path="/a-propos" element={<PageAPropos />} />
-        {/* page = le nom du titre à afficher (traduit dans data/contenu.xx.js → contenuEnConstruction) */}
-        <Route path="/actualites" element={<PageActualites />} />
-        {/* ":slug" = partie variable de l'adresse (le nom de l'article) */}
-        <Route path="/actualites/:slug" element={<PageArticle />} />
-        <Route path="/programme" element={<PageEnConstruction page="programme" />} />
-        <Route path="/mentions-legales" element={<PageEnConstruction page="mentionsLegales" />} />
-        <Route path="/confidentialite" element={<PageEnConstruction page="confidentialite" />} />
-        {/* "*" = n'importe quelle autre adresse → page 404 */}
-        <Route path="*" element={<PageEnConstruction page="introuvable" />} />
+        <Route path="/" element={<RedirectionAccueil />} />
+
+        {/* Les mêmes pages dans chaque langue, avec des adresses traduites (data/adresses.js) :
+            /fr/a-propos, /en/about, /pt/sobre…
+            📘 Fragment avec "key" : React demande une clé quand on crée une liste avec .map() */}
+        {LANGUES_SITE.map((langue) => (
+          <Fragment key={langue}>
+            {/* On transmet l'info à la page d'accueil : son hero attend la fin
+                du chargement pour lancer ses animations */}
+            <Route path={adresse('accueil', langue)} element={<PageAccueil estPret={siteVisible} />} />
+            <Route path={adresse('aPropos', langue)} element={<PageAPropos />} />
+            <Route path={adresse('actualites', langue)} element={<PageActualites />} />
+            {/* ":slug" = partie variable de l'adresse (le nom de l'article dans cette langue) */}
+            <Route path={`/${langue}/${SEGMENTS.actualites[langue]}/:slug`} element={<PageArticle />} />
+            {/* page = le nom du titre à afficher (traduit dans data/contenu.xx.js → contenuEnConstruction) */}
+            <Route path={adresse('programme', langue)} element={<PageEnConstruction page="programme" />} />
+            <Route path={adresse('mentionsLegales', langue)} element={<PageEnConstruction page="mentionsLegales" />} />
+            <Route path={adresse('confidentialite', langue)} element={<PageEnConstruction page="confidentialite" />} />
+          </Fragment>
+        ))}
+
+        {/* "*" = n'importe quelle autre adresse → ancienne adresse à rediriger, ou page 404 */}
+        <Route path="*" element={<AdresseInconnue />} />
       </Routes>
 
       {!estAccueil && <PiedDePage />}

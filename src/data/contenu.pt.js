@@ -141,6 +141,8 @@ const contenuPt = {
     aucunArticle: 'Ainda não há notícias. Volte em breve!',
     lireLaSuite: 'Ler mais',
     retour: '← Todas as notícias',
+    parAuteur: 'Por Edith Florence Assona',
+    misAJour: 'Atualizado em',
     introuvable: 'Este artigo não existe ou já não está disponível.',
   },
 

@@ -141,6 +141,8 @@ const contenuEn = {
     aucunArticle: 'No news yet. Come back soon!',
     lireLaSuite: 'Read more',
     retour: '← All news',
+    parAuteur: 'By Edith Florence Assona',
+    misAJour: 'Updated on',
     introuvable: 'This article does not exist or is no longer available.',
   },
 

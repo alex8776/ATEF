@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..config import LANGUES
 from ..database import obtenir_session
 from ..models import Admin, Article
 from ..schemas import ArticleEntree, ArticleSortie, CodeLangue
@@ -27,8 +28,13 @@ def liste_publique(session: Session = Depends(obtenir_session)):
 
 @routeur.get("/articles/{slug}", response_model=ArticleSortie)
 def lire_article(slug: str, langue: CodeLangue = Query("fr"), session: Session = Depends(obtenir_session)):
-    """Un article publié, à partir de son slug DANS LA LANGUE indiquée (?langue=en)."""
+    """Un article publié, à partir de son slug DANS LA LANGUE indiquée (?langue=en).
+    Si ce slug est celui d'une AUTRE langue (ancien lien, slug changé…), on renvoie quand même
+    l'article : la page du site corrige alors l'adresse."""
     article = trouver_article(session, langue, slug)
+    for autre_langue in LANGUES:
+        if article is None:
+            article = trouver_article(session, autre_langue, slug)
     if article is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Article introuvable")
     return article

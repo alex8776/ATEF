@@ -130,7 +130,9 @@ def test_articles_slugs_par_langue():
     assert client.get("/articles/my-great-article?langue=en").json()["id"] == a["id"]
     assert client.get("/articles/o-meu-artigo?langue=pt").json()["id"] == a["id"]
     assert client.get("/articles/mon-article").json()["id"] == a["id"]
-    assert client.get("/articles/my-great-article?langue=fr").status_code == 404
+    # Slug d'une autre langue : l'article est quand même trouvé (le site corrige l'adresse)
+    assert client.get("/articles/my-great-article?langue=fr").json()["id"] == a["id"]
+    assert client.get("/articles/inexistant?langue=fr").status_code == 404
     # Slug mal formé refusé, slug anglais déjà pris → 409
     mauvais = {**corps, "slug": "autre", "traductions": {"fr": {"titre": "A"}, "en": {"titre": "B", "slug": "Pas Bon"}}}
     assert client.post("/admin/articles", json=mauvais, headers=h).status_code == 422

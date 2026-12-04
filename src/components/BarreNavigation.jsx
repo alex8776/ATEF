@@ -20,7 +20,8 @@ import BoutonDore from './BoutonDore'
 import logoAtef from '../assets/images/logo-atef.webp'
 import imagePortrait from '../assets/images/edith-portrait.webp'
 import { LANGUES } from '../data/contenu'
-import { useLangue, useContenu } from '../i18n/LangueContext'
+import { useLangue, useContenu, useLien } from '../i18n/LangueContext'
+import { adresse } from '../data/adresses'
 
 // estVisible : false pendant l'écran de chargement → la barre est cachée en haut
 function BarreNavigation({ estVisible = true }) {
@@ -30,6 +31,8 @@ function BarreNavigation({ estVisible = true }) {
   // La langue vient du Context (i18n/LangueContext.jsx) : quand elle change,
   // TOUT le site se redessine avec les textes de la nouvelle langue.
   const { langue, changerLangue, langueSuivante } = useLangue()
+  // Traduit les liens du menu dans la langue affichée ('/a-propos' → '/en/about')
+  const lienLocalise = useLien()
   const { liensMenu, contenuPiedDePage, contenuNavigation: textes } = useContenu()
   const { contacts } = contenuPiedDePage
 
@@ -68,7 +71,7 @@ function BarreNavigation({ estVisible = true }) {
       <header className={`barre-navigation ${estVisible ? 'est-visible' : ''}`}>
         <div className="barre-navigation__contenu">
           {/* Logo : cliquer dessus ramène à l'accueil */}
-          <Link to="/" className="barre-navigation__logo" onClick={fermerMenu}>
+          <Link to={adresse('accueil', langue)} className="barre-navigation__logo" onClick={fermerMenu}>
             <img src={logoAtef} alt={textes.altLogo} />
           </Link>
 
@@ -79,8 +82,9 @@ function BarreNavigation({ estVisible = true }) {
             {liensMenu.map((lien) => (
               <NavLink
                 key={lien.chemin}
-                to={lien.chemin}
-                end // "end" : "/" n'est actif QUE sur l'accueil
+                // lien() : "/a-propos" → "/en/about" selon la langue affichée
+                to={lienLocalise(lien.chemin)}
+                end // "end" : l'accueil n'est actif QUE sur l'accueil (pas sur /fr/a-propos)
                 className={({ isActive }) =>
                   `barre-navigation__lien ${isActive ? 'est-actif' : ''}`
                 }
@@ -130,7 +134,7 @@ function BarreNavigation({ estVisible = true }) {
           {liensMenu.map((lien, index) => (
             <NavLink
               key={lien.chemin}
-              to={lien.chemin}
+              to={lienLocalise(lien.chemin)}
               end
               onClick={fermerMenu}
               // --i : numéro du lien, pour les faire apparaître l'un après l'autre (CSS)

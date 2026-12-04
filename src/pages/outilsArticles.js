@@ -2,6 +2,30 @@
 // outilsArticles.js — petites fonctions partagées par les pages d'actualités
 // =============================================================
 
+import { adresse, LANGUES_SITE } from '../data/adresses'
+
+// Le slug (fin de l'adresse) d'un article dans une langue.
+// Le français est dans article.slug ; les autres langues dans leurs traductions.
+export function slugArticle(article, langue) {
+  return (langue !== 'fr' && article.traductions?.[langue]?.slug) || article.slug
+}
+
+// L'adresse d'un article dans une langue : '/en/news/my-article'
+export function adresseArticle(article, langue) {
+  return adresse('article', langue, slugArticle(article, langue))
+}
+
+// Les adresses de l'article dans les 3 langues : { fr: '/fr/actualites/…', en: '/en/news/…', pt: … }
+export function adressesArticle(article) {
+  return Object.fromEntries(LANGUES_SITE.map((langue) => [langue, adresseArticle(article, langue)]))
+}
+
+// Les langues dans lesquelles l'article est VRAIMENT traduit (titre rempli).
+// Les autres affichent le texte français : on ne les signale pas à Google (hreflang).
+export function languesTraduites(article) {
+  return LANGUES_SITE.filter((langue) => langue === 'fr' || article.traductions?.[langue]?.titre)
+}
+
 // La traduction d'un article dans la langue choisie.
 // Si elle n'a pas été écrite (titre vide), on prend le français.
 export function traductionArticle(article, langue) {

@@ -30,7 +30,7 @@ import {
 import './PiedDePage.css'
 import logoAtef from '../assets/images/logo-atef.webp'
 import SignatureAdvisor from './SignatureAdvisor'
-import { useContenu } from '../i18n/LangueContext'
+import { useContenu, useLien } from '../i18n/LangueContext'
 
 // Associe le nom d'un réseau (dans contenu.js) à son icône.
 // C'est un objet utilisé comme "dictionnaire" : iconesReseaux['instagram'] → FaInstagram
@@ -49,6 +49,8 @@ const anneeEnCours = new Date().getFullYear()
 function PiedDePage() {
   // useContenu() : les textes dans la langue choisie (FR / EN / PT)
   const { liensMenu, contenuPiedDePage } = useContenu()
+  // Traduit les liens ('/mentions-legales' → '/en/legal-notice' en anglais)
+  const lienLocalise = useLien()
   const {
     slogan, contacts, reseauxSociaux, liensLegaux, libelles, ecrireWhatsapp,
     titreNavigation, titreContact, titreNewsletter, texteNewsletter,
@@ -129,7 +131,7 @@ function PiedDePage() {
           <ul className="pied-de-page__liste">
             {liensMenu.map((lien) => (
               <li key={lien.chemin}>
-                <Link to={lien.chemin} className="pied-de-page__lien">
+                <Link to={lienLocalise(lien.chemin)} className="pied-de-page__lien">
                   {lien.libelle}
                 </Link>
               </li>
@@ -209,7 +211,7 @@ function PiedDePage() {
 
           <div className="pied-de-page__bas-droite">
             {liensLegaux.map((lien) => (
-              <Link key={lien.chemin} to={lien.chemin} className="pied-de-page__lien">
+              <Link key={lien.chemin} to={lienLocalise(lien.chemin)} className="pied-de-page__lien">
                 {lien.libelle}
               </Link>
             ))}

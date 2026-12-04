@@ -35,6 +35,40 @@ export function adresse(page, langue, slug = '') {
   return segment ? `/${langue}/${segment}` : `/${langue}`
 }
 
+// La langue au début d'une adresse : '/en/about' → 'en' ; '/admin' → null
+export function langueDuChemin(chemin) {
+  const premier = chemin.split('/')[1]
+  return LANGUES_SITE.includes(premier) ? premier : null
+}
+
+// Traduit un lien interne dans la langue voulue.
+// Les liens du menu et du pied de page sont écrits "à l'ancienne", en français et sans langue
+// ('/a-propos', '/actualites/mon-article'), y compris dans les textes modifiés par l'admin :
+//   localiserChemin('/a-propos', 'en')                → '/en/about'
+//   localiserChemin('/actualites/mon-article', 'pt')  → '/pt/noticias/mon-article'
+//   localiserChemin('/en/about', 'pt')                → '/pt/sobre'
+//   localiserChemin('https://…' ou 'mailto:…', 'en')  → inchangé (lien externe)
+export function localiserChemin(chemin, langue) {
+  if (!chemin || !chemin.startsWith('/') || chemin.startsWith('//')) return chemin
+  // On met de côté "?…" et "#…" pour les remettre à la fin
+  const [, base, suite = ''] = chemin.match(/^([^?#]*)(.*)$/)
+
+  const infos = lireAdresse(base)
+  if (infos) {
+    // Déjà une adresse avec langue : on change seulement la langue (sauf un article,
+    // dont le slug est différent dans chaque langue : il est corrigé par sa page)
+    if (infos.langue === langue) return chemin
+    return (infos.page === 'article' ? adresse('article', langue, infos.slug) : adresse(infos.page, langue)) + suite
+  }
+
+  // Ancienne adresse française sans langue : '/', '/a-propos', '/actualites/xxx'…
+  const [segment = '', slug = ''] = base.replace(/^\/+|\/+$/g, '').split('/')
+  const page = Object.keys(SEGMENTS).find((nom) => SEGMENTS[nom].fr === segment)
+  if (!page) return chemin
+  if (slug) return page === 'actualites' ? adresse('article', langue, slug) + suite : chemin
+  return adresse(page, langue) + suite
+}
+
 // Lit une adresse et dit de quelle page il s'agit :
 //   '/en/news/my-article' → { langue: 'en', page: 'article', slug: 'my-article' }
 //   '/pt/sobre'           → { langue: 'pt', page: 'aPropos', slug: '' }

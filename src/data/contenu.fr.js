@@ -157,6 +157,8 @@ const contenuFr = {
     aucunArticle: 'Aucune actualité pour le moment. Revenez bientôt !',
     lireLaSuite: 'Lire la suite',
     retour: '← Toutes les actualités',
+    parAuteur: 'Par Edith Florence Assona',
+    misAJour: 'Mis à jour le',
     introuvable: 'Cet article n’existe pas ou n’est plus disponible.',
   },
 
