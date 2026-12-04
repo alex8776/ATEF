@@ -4,10 +4,12 @@ Tout le projet tient dans **un seul dépôt GitHub** (`alex8776/ATEF`, branche `
 dans **Docker** sur un VPS Hetzner (Ubuntu). Plus de GitHub Pages.
 
 ```
-Internet ──► nginx (reverse proxy HTTPS, ports 80/443) — un seul domaine : DOMAINE_SITE
+Internet ──► nginx (HTTPS, ports 80/443) — adresse officielle : https://DOMAINE_SITE (sans www)
+               │   http://… et https://www.… → 301 vers https://DOMAINE_SITE
                └──► conteneur "api" = le site React + l'API FastAPI ──► MySQL (jamais exposé)
-                      ├── /api/...  → l'API (et les images : /api/uploads/...)
-                      └── /...      → le site
+                      ├── /api/...                → l'API (et les images : /api/uploads/...)
+                      ├── /fr, /en/about, …       → les pages, avec leur HTML complet pour Google et les IA
+                      └── /sitemap.xml, /robots.txt, /llms.txt → fabriqués depuis la base
 ```
 
 - Le `Dockerfile` à la racine du dépôt construit le site (`npm run build`), puis crée l'image
@@ -35,19 +37,23 @@ Internet ──► nginx (reverse proxy HTTPS, ports 80/443) — un seul domaine
    | TCP | 22 | SSH |
    | TCP | 80 | HTTP (certificats + redirection vers HTTPS) |
    | TCP | 443 | HTTPS |
-   | UDP | 443 | HTTP/3 |
+
+   📘 Ce pare-feu Hetzner est le plus important : Docker contourne `ufw` pour les ports qu'il
+   publie (80 et 443 de nginx). `ufw` (étape 10) protège en plus le reste de la machine.
 
 Note l'**adresse IPv4** du serveur.
 
 ## 2. Le domaine (DNS)
 
-Chez ton registrar, crée un enregistrement (l'API est sur le même domaine, sous `/api`) :
+Chez ton registrar, crée deux enregistrements (l'API est sur le même domaine, sous `/api`) :
 
 | Type | Nom | Valeur |
 |---|---|---|
-| A | `@` (le domaine nu) | l'IPv4 du VPS |
+| A | `@` (le domaine nu : edithassona.com) | l'IPv4 du VPS |
+| A | `www` | l'IPv4 du VPS |
 
-Vérifie depuis ton PC : `nslookup mondomaine.com`.
+Le certificat HTTPS couvre les deux ; `www.edithassona.com` redirige vers `edithassona.com`.
+Vérifie depuis ton PC : `nslookup edithassona.com` et `nslookup www.edithassona.com`.
 
 > Pas encore de domaine ? Solution provisoire : `<IP-avec-des-tirets>.sslip.io`
 > (ex : `203-0-113-10.sslip.io`) pointe tout seul vers cette IP, et Let's Encrypt peut
@@ -99,8 +105,9 @@ chmod 600 .env              # lisible par root seulement
 
 | Variable | Exemple |
 |---|---|
-| `DOMAINE_SITE` | `mondomaine.com` |
-| `ORIGINES_AUTORISEES` | `https://mondomaine.com` (= `https://` + `DOMAINE_SITE`) |
+| `DOMAINE_SITE` | `edithassona.com` (sans www) |
+| `ORIGINES_AUTORISEES` | `https://edithassona.com` (= `https://` + `DOMAINE_SITE`) |
+| `DUREE_HSTS` | `300` au début, puis `31536000` (voir étape 10) |
 | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `CLE_SECRETE` | les valeurs générées ci-dessus |
 | `EMAIL_LETSENCRYPT` | ton e-mail (facultatif : alertes si le certificat expire) |
 
@@ -113,12 +120,12 @@ chmod 600 .env              # lisible par root seulement
 cd /opt/ATEF/atef-api
 docker compose up -d --build
 docker compose ps                    # mysql "healthy", api, nginx et certbot "running"
-docker compose logs -f certbot       # attendre « Certificat obtenu ✔ » (Ctrl+C pour quitter)
+docker compose logs -f certbot       # attendre « Certificat à jour ✔ » (Ctrl+C pour quitter)
 ```
 
 Teste dans le navigateur :
-- `https://mondomaine.com/api/` → `{"api":"ATEF","statut":"ok"}`
-- `https://mondomaine.com/` → le site
+- `https://edithassona.com/api/` → `{"api":"ATEF","statut":"ok"}`
+- `https://edithassona.com/` → redirige vers `/fr` (ou `/en`, `/pt` selon la langue du navigateur)
 
 ## 7. Créer le compte admin
 
@@ -126,11 +133,9 @@ Teste dans le navigateur :
 docker compose exec api python -m scripts.creer_admin
 ```
 
-Puis connecte-toi sur `https://mondomaine.com/admin`.
-
-> Les pages HTML des articles (pour Google, WhatsApp…) sont créées au **build** de l'image,
-> en lisant l'API en ligne. Lors du tout premier build, l'API n'existait pas encore : après avoir
-> publié tes premiers articles, relance un déploiement (voir étape 8, « Run workflow »).
+Puis connecte-toi sur `https://edithassona.com/admin`, et complète :
+- **Footer & contacts** : les vrais liens des réseaux sociaux (ils deviennent les `sameAs` du JSON-LD) ;
+- **Textes du site → Référencement Google (SEO) → personne** : ville, pays (dans les 3 langues).
 
 ## 8. Déploiement automatique depuis GitHub
 
@@ -184,6 +189,91 @@ gunzip -c sauvegardes/atef-AAAA-MM-JJ_HHMM.sql.gz | \
 docker compose exec -T api sh -c 'tar xzf - -C /app' < sauvegardes/uploads-AAAA-MM-JJ_HHMM.tar.gz
 ```
 
+## 10. HTTPS : vérifier et durcir (à faire une fois en ligne)
+
+Le script suivant (à lancer **sur le VPS**) active le pare-feu `ufw` (22, 80, 443) puis
+VÉRIFIE tout le reste sans rien modifier : ports exposés, certificat (domaines, expiration,
+`certbot renew --dry-run`), redirections et en-têtes de sécurité.
+
+```bash
+cd /opt/ATEF/atef-api && bash scripts/vps-https.sh
+```
+
+Le renouvellement du certificat est automatique : le conteneur `certbot` tente un
+`certbot renew` toutes les 12 h (pas de timer systemd sur l'hôte, tout est dans Docker),
+et nginx recharge le nouveau certificat tout seul.
+
+**HSTS** (le navigateur n'utilise plus que HTTPS) : on commence à 5 minutes. Quand tout
+fonctionne en HTTPS (site, admin, images) depuis quelques jours :
+
+```bash
+nano .env                     # DUREE_HSTS=31536000   (1 an)
+docker compose up -d nginx    # applique la nouvelle valeur
+```
+
+**CSP** (liste de ce que les pages ont le droit de charger) : elle est en mode
+« Report-Only » : rien n'est bloqué, les infractions sont seulement signalées.
+
+```bash
+docker compose logs api | grep "CSP :"     # ce qui AURAIT été bloqué
+```
+
+Quand plus rien n'apparaît après quelques jours de visites et d'utilisation de l'admin, dans
+`atef-api/nginx/securite.conf`, remplace `Content-Security-Policy-Report-Only` par
+`Content-Security-Policy`, puis commit + push (le déploiement reconstruit nginx).
+
+## 11. Référencement (SEO) et IA (GEO)
+
+Ce qui est en place :
+- Adresses par langue : `/fr/a-propos`, `/en/about`, `/pt/sobre`, `/fr/actualites/<slug>`…
+  Les anciennes adresses (`/a-propos?lang=en`) redirigent (301) vers les nouvelles.
+- Chaque page arrive avec son HTML complet (titre, description, canonical, hreflang, Open Graph,
+  JSON-LD et texte principal) : `curl https://edithassona.com/fr/a-propos` montre tout le contenu,
+  sans JavaScript. Un nouvel article est visible par Google et les IA **dès sa publication**.
+- `/sitemap.xml`, `/robots.txt` (robots d'IA autorisés), `/llms.txt`, `/llms-full.txt` :
+  fabriqués à chaque demande à partir de la base.
+
+Une fois en ligne :
+1. **Google Search Console** (search.google.com/search-console) → ajouter la propriété
+   « Domaine » `edithassona.com` (vérification par enregistrement DNS TXT) → **Sitemaps** →
+   `https://edithassona.com/sitemap.xml`.
+2. **Bing Webmaster Tools** (bing.com/webmasters) → « Importer depuis Google Search Console »
+   (le plus simple) ou ajout du site + sitemap. Bing alimente aussi Copilot et la recherche de ChatGPT.
+
+## 12. Checklist de vérification
+
+À faire après chaque grosse mise à jour (depuis ton PC ou le VPS) :
+
+```bash
+# 1. Redirections : attendu 301 → https://edithassona.com/…
+curl -sI http://edithassona.com/        | grep -iE "^(HTTP|location)"
+curl -sI http://www.edithassona.com/    | grep -iE "^(HTTP|location)"
+curl -sI https://www.edithassona.com/fr | grep -iE "^(HTTP|location)"
+curl -sI https://edithassona.com/       | grep -iE "^(HTTP|location|vary)"     # 302 → /fr, /en ou /pt
+curl -sI "https://edithassona.com/a-propos?lang=en" | grep -i location          # → /en/about
+
+# 2. En-têtes de sécurité : HSTS, CSP (Report-Only), X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy
+curl -sI https://edithassona.com/fr
+
+# 3. Contenu visible SANS JavaScript (ce que lisent les robots d'IA)
+curl -s https://edithassona.com/fr/a-propos | grep -o "<h1>[^<]*</h1>"
+curl -s https://edithassona.com/en/news/<slug-anglais> | grep -oE "<h1>[^<]*</h1>|BlogPosting|datePublished"
+
+# 4. Fichiers pour les robots
+curl -s https://edithassona.com/robots.txt
+curl -s https://edithassona.com/sitemap.xml | head -20
+curl -s https://edithassona.com/llms.txt | head -30
+```
+
+| Outil | Objectif |
+|---|---|
+| [SSL Labs](https://www.ssllabs.com/ssltest/analyze.html?d=edithassona.com) | **A+** (le « + » demande HSTS long : `DUREE_HSTS=31536000`) |
+| [securityheaders.com](https://securityheaders.com/?q=edithassona.com) | A (A+ quand la CSP n'est plus en Report-Only) |
+| [Google Rich Results Test](https://search.google.com/test/rich-results) | une page d'article : BlogPosting + Breadcrumb sans erreur ; l'accueil : Event |
+| [Schema Markup Validator](https://validator.schema.org/) | `/fr/a-propos` : Person, WebSite, ProfilePage, BreadcrumbList |
+| Lighthouse (Chrome → F12 → Lighthouse) | SEO = 100 (l'accessibilité peut signaler le contraste du doré : choix assumé) |
+| Search Console + Bing Webmaster Tools | sitemap envoyé et « Réussite » |
+
 ## Commandes utiles (dans `/opt/ATEF/atef-api`)
 
 | Quoi | Commande |
@@ -198,10 +288,10 @@ docker compose exec -T api sh -c 'tar xzf - -C /app' < sauvegardes/uploads-AAAA-
 
 ## À savoir
 
-- **Articles et Google** : un article publié APRÈS le dernier déploiement s'affiche bien sur le
-  site, mais n'a pas encore sa page HTML dédiée (titre/image pour Google, WhatsApp, Facebook).
-  Après avoir publié un article, relance le déploiement (Actions → Run workflow).
+- **Articles et Google** : un article publié dans l'admin a tout de suite sa page complète
+  pour Google, WhatsApp, Facebook et les IA, et apparaît dans le sitemap : pas besoin de redéployer.
 - **Un seul domaine** : le site et l'API sont sur la même adresse (`/api`), donc pas de souci
-  de CORS en production. Pour ajouter `www.mondomaine.com`, ajoute son enregistrement DNS, un
-  `-d www.…` dans `nginx/certbot.sh` et un `server` de redirection dans `nginx/site.conf.template`.
+  de CORS en production (`ORIGINES_AUTORISEES` le limite quand même à `https://DOMAINE_SITE`).
+- **Config nginx** : `atef-api/nginx/` (versionnée dans le dépôt). `site.conf.template` pour les
+  redirections et le TLS, `securite.conf` pour les en-têtes (HSTS, CSP…).
 - **MySQL** n'a aucun port publié : il n'est joignable que par l'API, à l'intérieur de Docker.

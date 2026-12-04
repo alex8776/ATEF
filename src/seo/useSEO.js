@@ -124,13 +124,16 @@ export function useSEO({ page, titre, description, image, type = 'website', inde
     meta('name', 'twitter:description', descriptionFinale)
     meta('name', 'twitter:image', urlImage)
 
-    // Adresse officielle de la page + ses versions dans les autres langues (hreflang)
-    lien('canonical', urlPage)
-    const versions = JSON.parse(versionsTexte)
-    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((element) => element.remove())
-    Object.entries(versions).forEach(([code, chemin]) => lien('alternate', urlComplete(chemin), code))
-    // x-default : la version proposée quand aucune langue ne correspond au visiteur → le français
-    if (versions.fr) lien('alternate', urlComplete(versions.fr), 'x-default')
+    // Adresse officielle de la page + ses versions dans les autres langues (hreflang).
+    // Page à ne pas indexer (404, « bientôt disponible ») : ni l'une ni les autres (comme le serveur).
+    document.head.querySelectorAll('link[rel="alternate"][hreflang], link[rel="canonical"]').forEach((element) => element.remove())
+    if (indexer) {
+      lien('canonical', urlPage)
+      const versions = JSON.parse(versionsTexte)
+      Object.entries(versions).forEach(([code, chemin]) => lien('alternate', urlComplete(chemin), code))
+      // x-default : la version proposée quand aucune langue ne correspond au visiteur → le français
+      if (versions.fr) lien('alternate', urlComplete(versions.fr), 'x-default')
+    }
 
     // Données structurées propres à la page (ex : un article)
     let script = document.getElementById('seo-donnees-page')
