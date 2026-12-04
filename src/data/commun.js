@@ -6,9 +6,9 @@
 
 // Adresse publique du site (sans "/" à la fin) : sert au référencement (SEO),
 // aux aperçus de liens (WhatsApp, Facebook…) et au sitemap.
-// Avec un nom de domaine plus tard : mets VITE_URL_SITE=https://mondomaine.com dans .env / GitHub.
+// En production, VITE_URL_SITE est donné par docker-compose (https://<DOMAINE_SITE>).
 // 📘 "?." : si import.meta.env n'existe pas (script Node du build), on ne plante pas
-export const URL_SITE = (import.meta.env?.VITE_URL_SITE || 'https://alex8776.github.io/ATEF').replace(/\/$/, '')
+export const URL_SITE = (import.meta.env?.VITE_URL_SITE || 'https://edithassona.com').replace(/\/$/, '')
 
 // Site web du Dr Raoul Ruben NJIONOU (bio de l'accueil + page À propos)
 export const lienSiteRaoulRuben = 'https://www.raoulrubennjionou.com/'

@@ -9,7 +9,14 @@
 //   - une vraie page HTML par adresse (a-propos/index.html, actualites/index.html,
 //     actualites/<article>/index.html) avec son titre, sa description et son image
 //   - sitemap.xml  : la liste des pages pour Google (avec les 3 langues)
-//   - robots.txt   : les règles pour les robots (+ où trouver le sitemap)
+//   - robots.txt   : les règles pour les robots (+ où trouver le sitemap),
+//                    avec les robots des IA (ChatGPT, Claude, Perplexity, Gemini…) autorisés
+//   - llms.txt     : un résumé du site en Markdown, pensé pour les IA (GEO)
+//
+// GEO (Generative Engine Optimization) : la plupart des robots d'IA ne lancent PAS
+// le JavaScript. Sans texte dans le HTML, ils ne voient qu'une page vide. Chaque page
+// générée contient donc aussi son texte principal (biographie, article…) dans <noscript>,
+// invisible pour les visiteurs mais lisible par ces robots.
 //
 // Les textes viennent de src/data/contenu.fr.js (contenuSEO), remplacés par ceux
 // de l'admin si l'API est joignable (VITE_API_URL). Les articles publiés aussi.
@@ -21,12 +28,14 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadEnv } from 'vite'
 import contenuFr from '../src/data/contenu.fr.js'
+import contenuEn from '../src/data/contenu.en.js'
 import { URL_SITE } from '../src/data/commun.js'
 import { fusionner } from '../src/utils/fusion.js'
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = join(RACINE, 'dist')
-const URL_PAR_DEFAUT = 'https://alex8776.github.io/ATEF'
+// Adresse écrite dans index.html (remplacée si VITE_URL_SITE est différente)
+const URL_PAR_DEFAUT = 'https://edithassona.com'
 
 // 📘 Node ne lit pas tout seul les fichiers .env / .env.local (c'est Vite qui le fait, pour lui-même).
 // loadEnv() lit les mêmes fichiers que "vite build", pour que ce script utilise la même API que le site.
@@ -119,6 +128,38 @@ function ajouterDansHead(html, balise) {
   return balise ? html.replace('</head>', `  ${balise}\n  </head>`) : html
 }
 
+// ---------- Texte lisible sans JavaScript (robots d'IA, GEO) ----------
+
+// Un paragraphe du contenu est soit un texte, soit une liste de morceaux
+// ('texte' ou { texte, lien }) : voir components/TexteEnrichi.jsx
+function texteSimple(paragraphe) {
+  if (!Array.isArray(paragraphe)) return String(paragraphe ?? '')
+  return paragraphe.map((morceau) => (typeof morceau === 'string' ? morceau : morceau.texte)).join('')
+}
+
+function paragrapheHtml(paragraphe) {
+  if (!Array.isArray(paragraphe)) return `<p>${echapper(paragraphe ?? '')}</p>`
+  const contenu = paragraphe
+    .map((morceau) =>
+      typeof morceau === 'string' ? echapper(morceau) : `<a href="${echapper(morceau.lien)}">${echapper(morceau.texte)}</a>`,
+    )
+    .join('')
+  return `<p>${contenu}</p>`
+}
+
+// Texte d'un article : paragraphes séparés par une ligne vide (comme dans l'admin)
+function paragraphesArticle(texte) {
+  return String(texte || '')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+}
+
+// Remplace le <noscript> de index.html par le texte principal de la page
+function ajouterContenuLisible(html, contenu) {
+  return html.replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript>\n      ${contenu}\n    </noscript>`)
+}
+
 async function ecrire(cheminRelatif, contenu) {
   const destination = join(DIST, cheminRelatif)
   await mkdir(dirname(destination), { recursive: true })
@@ -134,6 +175,18 @@ async function main() {
   const site = await lireApi('/site')
   const seo = fusionner(contenuFr.contenuSEO, site?.contenus?.fr?.contenuSEO)
   const titreAvecSite = (titre) => `${titre} · ${seo.nomSite}`
+
+  // Textes du site (ceux du code, remplacés par ceux modifiés dans l'admin)
+  const textesFr = site?.contenus?.fr || {}
+  const contenuAccueil = fusionner(contenuFr.contenuAccueil, textesFr.contenuAccueil)
+  const biographie = fusionner(contenuFr.contenuBiographie, textesFr.contenuBiographie)
+  const aPropos = fusionner(contenuFr.contenuAPropos, textesFr.contenuAPropos)
+  const evenement = fusionner(contenuFr.contenuEvenement, textesFr.contenuEvenement)
+  const actualites = fusionner(contenuFr.contenuActualites, textesFr.contenuActualites)
+
+  // Les articles publiés (si l'API répond)
+  const articles = (await lireApi('/articles')) || []
+  const urlArticle = (article) => urlComplete(`/actualites/${article.slug}`)
 
   // L'accueil aussi : ses textes ont pu être modifiés dans l'admin
   const accueil = seo.pages.accueil
@@ -159,23 +212,74 @@ async function main() {
     variantes: [420],
     sizes: '(max-width: 768px) 90vw, (max-width: 1024px) 300px, 400px',
   })
-  await ecrire('index.html', ajouterDansHead(gabarit, prechargementAccueil))
+  // Texte lisible de l'accueil : présentation, biographie, dernier événement
+  const contenuLisibleAccueil = [
+    `<h1>${echapper(aPropos.nom)}</h1>`,
+    `<p>${echapper(contenuAccueil.description)}</p>`,
+    `<h2>${echapper(biographie.nom)}</h2>`,
+    ...(biographie.paragraphes || []).map(paragrapheHtml),
+    `<p><a href="/a-propos/">${echapper(biographie.texteBouton)}</a></p>`,
+    `<h2>${echapper(evenement.titre)}</h2>`,
+    `<p>${echapper(evenement.description)}</p>`,
+    `<p><a href="/actualites/">${echapper(seo.pages.actualites.titre)}</a></p>`,
+  ].join('\n      ')
+  await ecrire('index.html', ajouterContenuLisible(ajouterDansHead(gabarit, prechargementAccueil), contenuLisibleAccueil))
+
+  // Texte lisible de la page "À propos" : la biographie complète
+  const contenuLisibleAPropos = [
+    `<h1>${echapper(aPropos.nom)}</h1>`,
+    `<p>${echapper(aPropos.sousTitre)}</p>`,
+    `<p>${echapper(aPropos.introduction)}</p>`,
+    ...(aPropos.chapitres || []).flatMap((chapitre) => [
+      `<h2>${echapper(chapitre.repere)} — ${echapper(chapitre.titre)}</h2>`,
+      ...(chapitre.paragraphes || []).map(paragrapheHtml),
+    ]),
+    `<blockquote>${echapper(aPropos.citation)}</blockquote>`,
+    `<h2>${echapper(aPropos.titreValeurs)}</h2>`,
+    `<p>${echapper(aPropos.introValeurs)}</p>`,
+    `<ul>${(aPropos.valeurs || []).map((v) => `<li><strong>${echapper(v.titre)}</strong> : ${echapper(v.texte)}</li>`).join('')}</ul>`,
+    `<p>${echapper(aPropos.conclusion)}</p>`,
+  ].join('\n      ')
+
+  // Texte lisible de la page "Actualités" : la liste des articles
+  const contenuLisibleActualites = [
+    `<h1>${echapper(actualites.titre)}</h1>`,
+    `<p>${echapper(actualites.introduction)}</p>`,
+    articles.length
+      ? `<ul>${articles
+          .map((a) => `<li><a href="${echapper(urlArticle(a))}">${echapper(a.traductions.fr.titre)}</a>${a.traductions.fr.resume ? ` — ${echapper(a.traductions.fr.resume)}` : ''}</li>`)
+          .join('')}</ul>`
+      : `<p>${echapper(actualites.aucunArticle)}</p>`,
+  ].join('\n      ')
 
   const pages = [
-    { chemin: '/a-propos', textes: seo.pages.aPropos, prechargement: prechargementAPropos },
-    { chemin: '/actualites', textes: seo.pages.actualites },
+    {
+      chemin: '/a-propos',
+      textes: seo.pages.aPropos,
+      prechargement: prechargementAPropos,
+      contenu: contenuLisibleAPropos,
+      // "Page de profil" : indique aux moteurs et aux IA que cette page décrit Edith Assona
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'ProfilePage',
+        url: urlComplete('/a-propos'),
+        name: seo.pages.aPropos.titre,
+        inLanguage: 'fr',
+        mainEntity: { '@id': `${SITE}/#edith` },
+      },
+    },
+    { chemin: '/actualites', textes: seo.pages.actualites, contenu: contenuLisibleActualites },
   ]
-  for (const { chemin, textes, prechargement } of pages) {
+  for (const { chemin, textes, prechargement, contenu, jsonLd } of pages) {
     const html = creerPage(gabarit, {
       chemin,
       titre: { onglet: titreAvecSite(textes.titre), partage: textes.titre },
       description: textes.description || seo.descriptionParDefaut,
+      jsonLd,
     })
-    await ecrire(`${chemin.slice(1)}/index.html`, ajouterDansHead(html, prechargement))
+    await ecrire(`${chemin.slice(1)}/index.html`, ajouterContenuLisible(ajouterDansHead(html, prechargement), contenu))
   }
 
-  // Les articles publiés (si l'API répond)
-  const articles = (await lireApi('/articles')) || []
   for (const article of articles) {
     const fr = article.traductions.fr
     const chemin = `/actualites/${article.slug}`
@@ -196,10 +300,22 @@ async function main() {
         dateModified: article.modifie_le,
         inLanguage: 'fr',
         mainEntityOfPage: urlComplete(chemin),
-        author: { '@type': 'Person', name: 'Edith Florence Assona' },
+        url: urlComplete(chemin),
+        author: { '@type': 'Person', '@id': `${SITE}/#edith`, name: 'Edith Florence Assona' },
+        publisher: { '@id': `${SITE}/#edith` },
       },
     })
-    await ecrire(`actualites/${article.slug}/index.html`, html)
+    // Texte lisible de l'article (titre, date, résumé, contenu complet)
+    const contenuLisibleArticle = [
+      `<h1>${echapper(fr.titre)}</h1>`,
+      article.date_publication ? `<p>${echapper(String(article.date_publication).slice(0, 10))}</p>` : '',
+      fr.resume ? `<p><strong>${echapper(fr.resume)}</strong></p>` : '',
+      ...paragraphesArticle(fr.contenu).map((p) => `<p>${echapper(p)}</p>`),
+      `<p>Par Edith Florence Assona — <a href="/actualites/">${echapper(seo.pages.actualites.titre)}</a></p>`,
+    ]
+      .filter(Boolean)
+      .join('\n      ')
+    await ecrire(`actualites/${article.slug}/index.html`, ajouterContenuLisible(html, contenuLisibleArticle))
   }
 
   // sitemap.xml : chaque page, avec ses 3 versions de langue
@@ -231,18 +347,90 @@ ${LANGUES.map((autre) => `    <xhtml:link rel="alternate" hreflang="${autre}" hr
 `
   await ecrire('sitemap.xml', sitemap)
 
-  // robots.txt : tout est autorisé sauf l'admin
-  const cheminBase = '/'
+  // robots.txt : tout est autorisé sauf l'admin.
+  // Les robots des IA sont cités un par un (GEO) : ils sont ainsi explicitement les bienvenus.
+  //   GPTBot / OAI-SearchBot / ChatGPT-User → ChatGPT    ClaudeBot / Claude-SearchBot / Claude-User → Claude
+  //   PerplexityBot / Perplexity-User → Perplexity        Google-Extended → Gemini
+  //   Applebot-Extended → Apple Intelligence              Bingbot → Bing et Copilot (et la recherche ChatGPT)
+  const robotsIA = [
+    'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
+    'ClaudeBot', 'Claude-SearchBot', 'Claude-User',
+    'PerplexityBot', 'Perplexity-User',
+    'Google-Extended', 'Applebot-Extended', 'Bingbot',
+  ]
   await ecrire(
     'robots.txt',
-    `User-agent: *\nAllow: /\nDisallow: ${cheminBase}admin\n\nSitemap: ${SITE}/sitemap.xml\n`,
+    [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /admin',
+      '',
+      '# Robots des moteurs de réponse IA : bienvenus (sauf /admin)',
+      ...robotsIA.map((robot) => `User-agent: ${robot}`),
+      'Allow: /',
+      'Disallow: /admin',
+      '',
+      `Sitemap: ${SITE}/sitemap.xml`,
+      '',
+    ].join('\n'),
   )
+
+  // llms.txt : la "carte de visite" du site pour les IA (format proposé sur llmstxt.org)
+  // Markdown simple : qui est Edith Assona, les pages importantes, les articles.
+  const llms = [
+    `# ${aPropos.nom} (Edith Assona)`,
+    '',
+    `> ${seo.descriptionParDefaut}`,
+    '',
+    `Site officiel d'${aPropos.nom} (aussi appelée Edith Assona). Disponible en français, en anglais (?lang=en) et en portugais (?lang=pt).`,
+    '',
+    `## Qui est ${aPropos.nom} ?`,
+    '',
+    contenuAccueil.description,
+    '',
+    ...(biographie.paragraphes || []).map((p) => texteSimple(p) + '\n'),
+    `## ${aPropos.sousTitre}`,
+    '',
+    aPropos.introduction,
+    '',
+    ...(aPropos.chapitres || []).flatMap((c) => [`### ${c.repere} — ${c.titre}`, '', ...c.paragraphes.map((p) => texteSimple(p) + '\n')]),
+    `## ${aPropos.titreValeurs}`,
+    '',
+    ...(aPropos.valeurs || []).map((v) => `- **${v.titre}** : ${v.texte}`),
+    '',
+    aPropos.conclusion,
+    '',
+    '## Pages',
+    '',
+    `- [Accueil](${urlComplete('/')}) : ${seo.pages.accueil.description}`,
+    `- [${seo.pages.aPropos.titre}](${urlComplete('/a-propos')}) : ${seo.pages.aPropos.description}`,
+    `- [${seo.pages.actualites.titre}](${urlComplete('/actualites')}) : ${seo.pages.actualites.description}`,
+    '',
+    ...(articles.length
+      ? [
+          '## Actualités',
+          '',
+          ...articles.map((a) => {
+            const date = a.date_publication ? ` (${String(a.date_publication).slice(0, 10)})` : ''
+            return `- [${a.traductions.fr.titre}](${urlArticle(a)})${date}${a.traductions.fr.resume ? ` : ${a.traductions.fr.resume}` : ''}`
+          }),
+          '',
+        ]
+      : []),
+    '## In English',
+    '',
+    contenuEn.contenuSEO.descriptionParDefaut,
+    '',
+    texteSimple(contenuEn.contenuBiographie.paragraphes[0]),
+    '',
+  ].join('\n')
+  await ecrire('llms.txt', llms)
 
   // 404.html : page de secours (noindex) qui laisse React afficher la bonne page
   await ecrire('404.html', gabarit.replace(/(<meta name="robots" content=")[^"]*(")/, '$1noindex$2'))
 
   console.log(
-    `✓ SEO : ${pages.length + 1} pages + ${articles.length} article(s), sitemap.xml et robots.txt générés` +
+    `✓ SEO/GEO : ${pages.length + 1} pages + ${articles.length} article(s), sitemap.xml, robots.txt et llms.txt générés` +
       (API && !site ? " (API injoignable : textes du code utilisés)" : ''),
   )
 }
