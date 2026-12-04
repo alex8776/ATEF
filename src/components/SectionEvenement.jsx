@@ -62,6 +62,8 @@ function SectionEvenement() {
           id: evenement.id,
           titre: traduction.titre,
           description: traduction.description,
+          // Texte alternatif de la photo saisi dans l'admin (sinon : le titre de l'événement)
+          altPhoto: traduction.alt_image,
           lieu: evenement.lieu,
           date: formaterDate(evenement.date_evenement, langue),
           photo: urlImage(evenement.image) || image('photoEvenement'),
@@ -110,7 +112,7 @@ function SectionEvenement() {
         {/* key : quand l'événement change, React recrée la carte → petite animation d'entrée */}
         <article className="section-evenement__carte section-evenement__carte--change" key={evenement.id}>
           <div className="section-evenement__media">
-            <img src={evenement.photo} alt={evenement.titre || altPhoto} className="section-evenement__photo" />
+            <img src={evenement.photo} alt={evenement.altPhoto || evenement.titre || altPhoto} className="section-evenement__photo" />
             {/* Pastille du lieu, posée sur la photo (tablette et téléphone) */}
             {lieuEtDate && (
               <span className="pastille section-evenement__lieu">

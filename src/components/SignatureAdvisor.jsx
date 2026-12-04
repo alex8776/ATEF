@@ -14,7 +14,7 @@ import imageBadge21 from '../assets/images/badge-21.png'
 function SignatureAdvisor({ className = '' }) {
   return (
     <div className={`signature-advisor ${className}`}>
-      <img src={imageBadge21} alt="Logo 21" className="signature-advisor__badge" />
+      <img src={imageBadge21} alt="Logo 21" width="53" height="47" className="signature-advisor__badge" />
       <span className="texte-manuscrit signature-advisor__texte">Advisor</span>
     </div>
   )

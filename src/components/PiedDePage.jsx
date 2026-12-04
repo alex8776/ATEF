@@ -100,7 +100,7 @@ function PiedDePage() {
       <div className="pied-de-page__grille">
         {/* ---------- Colonne 1 : marque ---------- */}
         <div className="pied-de-page__colonne pied-de-page__marque">
-          <img src={logoAtef} alt="A.T.E.F" className="pied-de-page__logo" />
+          <img src={logoAtef} alt="A.T.E.F" width="320" height="160" loading="lazy" className="pied-de-page__logo" />
           <p className="pied-de-page__slogan">{slogan}</p>
 
           <div className="pied-de-page__reseaux">

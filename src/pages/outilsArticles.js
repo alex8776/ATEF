@@ -40,6 +40,19 @@ export function formaterDateLongue(dateTexte, langue) {
   return new Intl.DateTimeFormat(langue, { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
 }
 
+// Découpe le texte d'un article en blocs (séparés par une ligne vide).
+// Un bloc qui commence par "## " est un intertitre (h2), par "### " un sous-intertitre (h3) :
+//   decouperBlocs("Intro", ligne vide, "## Le programme", ligne vide, "Texte") →
+//   [{ balise: 'p', texte: 'Intro' }, { balise: 'h2', texte: 'Le programme' }, { balise: 'p', texte: 'Texte' }]
+// (Même règle côté serveur : atef-api/app/rendu.py → blocs_article)
+export function decouperBlocs(texte) {
+  return decouperParagraphes(texte).map((bloc) => {
+    if (bloc.startsWith('### ')) return { balise: 'h3', texte: bloc.slice(4).trim() }
+    if (bloc.startsWith('## ')) return { balise: 'h2', texte: bloc.slice(3).trim() }
+    return { balise: 'p', texte: bloc }
+  })
+}
+
 // Découpe le texte d'un article en paragraphes (séparés par une ligne vide)
 export function decouperParagraphes(texte) {
   return (texte || '')

@@ -46,6 +46,7 @@ const contenuPt = {
     surtitre: 'Sobre',
     nom: 'Edith Florence Assona',
     sousTitre: 'O percurso de uma construtora',
+    fiche: { titre: 'Em resumo', activite: 'Atividade', organisation: 'Organização', depuis: 'desde', lieu: 'Local' },
     altPortrait: 'Edith Florence Assona numa conferência',
     introduction:
       'Tendo em conta os seus sonhos de infância e os muitos desafios que enfrentou na juventude, nada parecia destiná-la à vida de alto nível que hoje é a sua. O seu percurso nunca foi um mar de rosas: é o de uma mulher que aprendeu muito cedo que o sucesso se constrói com coragem, perseverança e escolhas ousadas.',

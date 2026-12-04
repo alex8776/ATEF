@@ -72,7 +72,7 @@ function BarreNavigation({ estVisible = true }) {
         <div className="barre-navigation__contenu">
           {/* Logo : cliquer dessus ramène à l'accueil */}
           <Link to={adresse('accueil', langue)} className="barre-navigation__logo" onClick={fermerMenu}>
-            <img src={logoAtef} alt={textes.altLogo} />
+            <img src={logoAtef} alt={textes.altLogo} width="320" height="160" />
           </Link>
 
           {/* Liens (ordinateur et tablette) */}

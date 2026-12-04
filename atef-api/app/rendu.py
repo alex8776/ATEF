@@ -518,8 +518,9 @@ def page_accueil(session: Session, langue: str, t: dict, params: dict) -> Page:
         blocs_evenements.append(f"<article><h3>{e(evenement['titre'])}</h3><p>{e(evenement['lieu'])}</p><p>{e(evenement['description'])}</p></article>")
 
     contenu = habiller(
-        f"<section><h1>{e(apropos['nom'])}</h1>"
-        f"<p>{e(accueil.get('titre'))}</p>"
+        # Même titre principal (h1) que la page vue par les visiteurs (SectionAccueil.jsx)
+        f"<section><p>{e(accueil.get('surtitre'))}</p><h1>{e(accueil.get('titre'))}</h1>"
+        f"<p>{e(apropos['nom'])}</p>"
         f"{image_html(src_portrait, accueil.get('altPortrait', ''), lazy=False)}"
         f"<p>{e(accueil['description'])}</p></section>"
         f"<section><h2>{e(bio['nom'])}</h2>"
@@ -551,13 +552,18 @@ def page_a_propos(session: Session, langue: str, t: dict, params: dict) -> Page:
     src_portrait, _ = image_site(params, "portraitAPropos")
     images_chapitres = ["chapitre2008", "chapitreRencontre", "chapitreTransmission"]
 
-    # Fiche factuelle (qui, quoi, où, depuis quand) : très utile aux moteurs et aux IA
+    # Fiche « En bref » (qui, quoi, où, depuis quand) : très utile aux moteurs et aux IA
+    # (même contenu que dans src/pages/PageAPropos.jsx)
+    libelles = ap.get("fiche") or {}
+    organisation = personne.get("organisation", "")
+    if organisation and personne.get("depuis"):
+        organisation += f" ({libelles.get('depuis', '')} {personne['depuis']})"
     faits = [
-        (personne.get("activite"), None),
-        (personne.get("organisation"), personne.get("depuis")),
-        (", ".join(x for x in (personne.get("ville"), personne.get("pays")) if x), None),
+        (libelles.get("activite"), personne.get("activite")),
+        (libelles.get("organisation"), organisation),
+        (libelles.get("lieu"), ", ".join(x for x in (personne.get("ville"), personne.get("pays")) if x)),
     ]
-    fiche = "".join(f"<li>{e(quoi)}{f' ({e(depuis)})' if depuis else ''}</li>" for quoi, depuis in faits if quoi)
+    fiche = "".join(f"<dt>{e(libelle)}</dt><dd>{e(valeur)}</dd>" for libelle, valeur in faits if valeur)
 
     chapitres = []
     for index, chapitre in enumerate(ap.get("chapitres", [])):
@@ -572,8 +578,8 @@ def page_a_propos(session: Session, langue: str, t: dict, params: dict) -> Page:
     contenu = habiller(
         f"<article><header><h1>{e(ap['nom'])}</h1><p>{e(ap.get('sousTitre'))}</p></header>"
         f"{image_html(src_portrait, ap.get('altPortrait', ''), lazy=False)}"
-        f"<ul>{fiche}</ul>"
         f"<p>{e(ap.get('introduction'))}</p>"
+        + (f"<dl>{fiche}</dl>" if fiche else "")
         + "".join(chapitres)
         + f"<blockquote>{e(ap.get('citation'))}</blockquote>"
         f"<section><h2>{e(ap.get('titreValeurs'))}</h2><p>{e(ap.get('introValeurs'))}</p><ul>{valeurs}</ul></section>"

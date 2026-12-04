@@ -138,6 +138,22 @@
   white-space: pre-line; /* garde les retours à la ligne simples */
 }
 
+/* Intertitres de l'article ("## …" et "### …" dans l'admin) */
+.page-article__contenu h2,
+.page-article__contenu h3 {
+  color: var(--couleur-encre);
+  line-height: 1.3;
+  margin: 36px 0 14px;
+}
+
+.page-article__contenu h2 {
+  font-size: 26px;
+}
+
+.page-article__contenu h3 {
+  font-size: 21px;
+}
+
 /* =============================================================
    TABLETTE
    ============================================================= */

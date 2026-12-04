@@ -64,6 +64,32 @@
   color: var(--couleur-encre);
 }
 
+/* Fiche « En bref » sous l'introduction (activité, organisation, lieu) */
+.page-a-propos__fiche {
+  margin-top: 24px;
+  display: grid;
+  gap: 8px;
+}
+
+.page-a-propos__fiche-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 15px;
+}
+
+.page-a-propos__fiche dt {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--couleur-encre);
+}
+
+.page-a-propos__fiche dd {
+  margin: 0;
+  color: var(--couleur-texte);
+}
+
 /* ---------- 2. Les chapitres : photo | texte, en alternance ---------- */
 .page-a-propos__chapitres {
   display: flex;

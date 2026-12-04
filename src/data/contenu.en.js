@@ -46,6 +46,7 @@ const contenuEn = {
     surtitre: 'About',
     nom: 'Edith Florence Assona',
     sousTitre: 'The journey of a builder',
+    fiche: { titre: 'At a glance', activite: 'Occupation', organisation: 'Organisation', depuis: 'since', lieu: 'Based in' },
     altPortrait: 'Edith Florence Assona speaking at a conference',
     introduction:
       'Considering her childhood dreams and the many challenges she faced in her youth, nothing seemed to destine her for the high-standing life that is hers today. Her path has been anything but smooth: it is the story of a woman who learned early on that success is built through courage, perseverance and bold choices.',

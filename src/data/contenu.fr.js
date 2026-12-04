@@ -57,6 +57,8 @@ const contenuFr = {
     surtitre: 'À propos',
     nom: 'Edith Florence Assona',
     sousTitre: 'Le parcours d’une bâtisseuse',
+    // Fiche « En bref » (qui, quoi, où, depuis quand) : les valeurs viennent de « Référencement Google (SEO) » → personne
+    fiche: { titre: 'En bref', activite: 'Activité', organisation: 'Organisation', depuis: 'depuis', lieu: 'Lieu' },
     altPortrait: 'Edith Florence Assona en conférence',
     introduction:
       "À considérer ses rêves d’enfance et les nombreux défis qu’elle a dû relever dans sa jeunesse, rien ne semblait la destiner à la vie de haut standing qui est aujourd’hui la sienne. Son parcours n’a rien d’un long fleuve tranquille : c’est celui d’une femme qui a appris très tôt que la réussite se construit à force de courage, de persévérance et de choix audacieux.",

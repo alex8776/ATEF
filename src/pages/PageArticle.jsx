@@ -16,7 +16,7 @@ import { adresse } from '../data/adresses'
 import {
   adresseArticle,
   adressesArticle,
-  decouperParagraphes,
+  decouperBlocs,
   formaterDateLongue,
   languesTraduites,
   traductionArticle,
@@ -130,10 +130,12 @@ function PageArticle() {
             <img src={urlImage(article.image)} alt={traduction.alt_image || ''} className="page-article__image" />
           )}
 
-          {/* Un <p> par paragraphe (séparés par une ligne vide dans l'admin) */}
+          {/* Un <p> par paragraphe (séparés par une ligne vide dans l'admin),
+              un <h2>/<h3> pour les intertitres ("## …" / "### …") */}
           <div className="page-article__contenu">
-            {decouperParagraphes(traduction.contenu).map((paragraphe, index) => (
-              <p key={index}>{paragraphe}</p>
+            {decouperBlocs(traduction.contenu).map(({ balise: Balise, texte }, index) => (
+              // 📘 Balise vaut 'p', 'h2' ou 'h3' : une variable avec majuscule peut servir de balise JSX
+              <Balise key={index}>{texte}</Balise>
             ))}
           </div>
         </article>

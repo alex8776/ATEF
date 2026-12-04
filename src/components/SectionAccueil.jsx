@@ -109,7 +109,7 @@ function SectionAccueil({ estPret = true }) {
 
         {/* Cartes flottantes autour du portrait (tablette uniquement) */}
         <div className="carte-flottante carte-flottante--advisor" aria-hidden="true">
-          <img src={imageBadge21} alt="" className="carte-flottante__badge" />
+          <img src={imageBadge21} alt="" width="53" height="47" className="carte-flottante__badge" />
           <span className="carte-flottante__textes">
             <span className="texte-manuscrit carte-flottante__manuscrit">{carteAdvisor.titre}</span>
             <span className="carte-flottante__petit">{carteAdvisor.sousTitre}</span>

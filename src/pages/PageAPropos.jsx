@@ -46,6 +46,20 @@ function PageAPropos() {
     texteBouton,
     altPortrait,
   } = useContenu().contenuAPropos // textes dans la langue choisie (FR / EN / PT)
+  // Fiche « En bref » : libellés (contenuAPropos.fiche) + faits sur Edith (contenuSEO.personne, modifiables dans l'admin)
+  const { contenuAPropos, contenuSEO } = useContenu()
+  const libellesFiche = contenuAPropos.fiche || {}
+  const personne = contenuSEO.personne || {}
+  const lieu = [personne.ville, personne.pays].filter(Boolean).join(', ')
+  // Les lignes de la fiche (une ligne vide n'est pas affichée)
+  const fiche = [
+    { libelle: libellesFiche.activite, valeur: personne.activite },
+    {
+      libelle: libellesFiche.organisation,
+      valeur: personne.organisation && `${personne.organisation}${personne.depuis ? ` (${libellesFiche.depuis} ${personne.depuis})` : ''}`,
+    },
+    { libelle: libellesFiche.lieu, valeur: lieu },
+  ].filter((ligne) => ligne.valeur)
   // Images modifiables depuis l'admin (sinon : images d'origine)
   const image = useImageSite()
   // srcset : plusieurs tailles de chaque photo, le navigateur prend la plus petite qui suffit
@@ -78,6 +92,18 @@ function PageAPropos() {
           <h1 className="texte-manuscrit page-a-propos__nom">{nom}</h1>
           <p className="page-a-propos__sous-titre">{sousTitre}</p>
           <p className="page-a-propos__introduction">{introduction}</p>
+
+          {/* Fiche factuelle : Google et les IA s'en servent pour répondre à « Qui est Edith Assona ? » */}
+          {fiche.length > 0 && (
+            <dl className="page-a-propos__fiche" aria-label={libellesFiche.titre}>
+              {fiche.map(({ libelle, valeur }) => (
+                <div key={libelle} className="page-a-propos__fiche-ligne">
+                  <dt>{libelle}</dt>
+                  <dd>{valeur}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </Apparition>
       </section>
 

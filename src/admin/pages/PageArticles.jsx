@@ -156,11 +156,12 @@ function FormulaireArticle({ article, quandEnregistre, annuler }) {
           <ZoneTexte value={traduction.resume} onChange={(e) => changerTraduction('resume', e.target.value)} maxLength={600} />
         </label>
         <label className="admin-champ">
-          <span>Texte de l’article — laisse une ligne vide entre deux paragraphes</span>
+          <span>Texte de l’article — une ligne vide entre deux paragraphes ; « ## » au début d’une ligne = intertitre</span>
           <ZoneTexte value={traduction.contenu} onChange={(e) => changerTraduction('contenu', e.target.value)} lignesMin={10} />
         </label>
         <p className="admin-aide">
-          Astuce référencement : commence par une phrase qui résume l’article, puis découpe-le en parties avec des intertitres.
+          Astuce référencement (Google et IA) : commence par une phrase qui résume l’article, puis découpe-le en
+          parties avec des intertitres — une ligne « ## Mon intertitre » (ou « ### » pour un sous-intertitre).
         </p>
         {langue !== 'fr' && <p className="admin-aide">Si le titre est vide, le site affiche la version française.</p>}
 
