@@ -169,6 +169,19 @@ const contenuFr = {
     nomSite: 'A.T.E.F — Edith Assona',
     descriptionParDefaut:
       'Edith Florence Assona, femme d’affaires et pionnière du marketing de réseau avec Academy Twenty One : leadership, formation et événements.',
+    // Qui est Edith Florence Assona : sert aux données structurées (Google, IA) et à la page À propos.
+    // Ville et pays : à compléter dans l'admin (laisser vide si on ne veut pas les afficher).
+    personne: {
+      nomComplet: 'Edith Florence Assona',
+      nomUsuel: 'Edith Assona',
+      activite: 'Femme d’affaires, leader en marketing de réseau',
+      description: 'Pionnière du marketing de réseau professionnel avec Academy Twenty One depuis 2008.',
+      organisation: 'Academy Twenty One',
+      depuis: '2008',
+      ville: '',
+      pays: '',
+      domaines: ['Marketing de réseau', 'MLM', 'Leadership', 'Développement personnel', 'Formation de leaders', 'Entrepreneuriat'],
+    },
     pages: {
       accueil: {
         titre: 'Edith Assona — Femme d’affaires et leader du MLM',

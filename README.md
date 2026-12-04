@@ -60,34 +60,45 @@ Le panel admin (`/admin`) permet de tout gérer sans toucher au code : textes (F
 Sans API, le site fonctionne quand même avec les textes et images du code.
 Les modifications faites dans l'admin passent toujours avant les textes du code.
 
-**En ligne** : le site et l'API tournent dans Docker sur un VPS Hetzner. Le `Dockerfile` à la
-racine construit le site dans l'image Caddy ; `VITE_API_URL` et `VITE_URL_SITE` y sont passées
-automatiquement depuis `atef-api/.env` du serveur (`DOMAINE_API`, `DOMAINE_SITE`).
+**En ligne** : le site et l'API tournent dans UN conteneur Docker sur un VPS Hetzner, derrière
+nginx (HTTPS). Le `Dockerfile` à la racine construit le site puis l'API ; `VITE_API_URL` et
+`VITE_URL_SITE` y sont passées automatiquement depuis `atef-api/.env` du serveur (`DOMAINE_SITE`).
 Chaque `git push` sur `main` redéploie tout (`.github/workflows/deploy.yml`).
 Guide complet : [atef-api/DEPLOIEMENT.md](atef-api/DEPLOIEMENT.md).
 
-> Après avoir publié un article, relance le déploiement : le build lui crée une vraie page HTML
-> (titre, image, description pour Google et les aperçus WhatsApp/Facebook).
+> Un article publié dans l'admin est immédiatement visible, y compris par Google et les IA :
+> pas besoin de redéployer.
 
-## Référencement (SEO)
 
-- **Textes Google** (titre + description de chaque page, en 3 langues) : `contenuSEO` dans
-  `data/contenu.xx.js`, ou Admin → Textes du site → « Référencement Google (SEO) ».
-- **`src/seo/useSEO.js`** : met à jour titre, description, aperçus WhatsApp/Facebook (Open Graph),
-  adresse canonique et versions de langue (hreflang) sur chaque page.
-- **Langues** : chaque langue a sa propre adresse (`/a-propos/?lang=en`), que Google peut indexer.
-- **`npm run build`** lance aussi `scripts/pages-statiques.js`, qui crée une vraie page HTML
-  par adresse (plus d'erreur 404 sur /a-propos), `sitemap.xml` et `robots.txt`.
-  Les articles publiés sont inclus si l'API répond pendant le build (`VITE_API_URL`).
+## Référencement (SEO) et visibilité dans les IA (GEO)
+
+- **Langue dans l'adresse**, avec des noms de pages traduits : `/fr/a-propos`, `/en/about`,
+  `/pt/sobre` ; `/fr/actualites/<slug>`, `/en/news/<slug>`, `/pt/noticias/<slug>`.
+  Toutes les adresses sont définies dans **`src/data/adresses.js`** (le serveur les lit aussi).
+  `/` redirige vers la langue du visiteur ; les anciennes adresses (`/a-propos?lang=en`) redirigent (301).
+- **Le serveur écrit le HTML de chaque page** (`atef-api/app/rendu.py`) : titre, description,
+  canonical, hreflang, Open Graph, données structurées (JSON-LD) ET le texte principal de la page.
+  Les robots de Google et des IA (ChatGPT, Claude, Perplexity…) le lisent sans JavaScript.
+  Un article publié dans l'admin est visible par les robots **immédiatement**, sans redéployer.
+- **Fichiers pour les robots**, fabriqués à chaque demande à partir de la base :
+  `/sitemap.xml`, `/robots.txt` (robots d'IA autorisés), `/llms.txt` et `/llms-full.txt`.
+- **`npm run build`** lance aussi `scripts/exporter-seo.js` : il exporte les textes par défaut,
+  les adresses et les images vers `dist/seo/donnees.json` pour le serveur (Python).
+- **Textes Google** (titre + description de chaque page, fiche « personne » pour les données
+  structurées : activité, organisation, ville, pays…) : Admin → Textes du site → « Référencement Google (SEO) ».
+  Pour chaque article : adresse, titre et description Google, texte de l'image (onglet de chaque langue).
+- **`src/seo/useSEO.js`** : remet ces balises à jour quand on change de page sans recharger.
 - **Image de partage** : `public/og-image.jpg` (1200 × 630).
-- Après la mise en ligne : ajoute le site dans Google Search Console et envoie
-  `https://<DOMAINE_SITE>/sitemap.xml`.
+- Après la mise en ligne : envoie `https://<DOMAINE_SITE>/sitemap.xml` dans Google Search Console
+  et Bing Webmaster Tools.
 
 ## Ajouter une page
 
 1. Crée `src/pages/MaPage.jsx`.
-2. Ajoute la route dans `App.jsx` : `<Route path="/ma-page" element={<MaPage />} />`.
-3. Ajoute le lien dans `liensMenu` (`data/contenu.fr.js`, `.en.js` et `.pt.js`).
+2. Ajoute son adresse traduite dans `SEGMENTS` (`src/data/adresses.js`).
+3. Ajoute la route dans la boucle des langues de `App.jsx` : `<Route path={adresse('maPage', langue)} element={<MaPage />} />`.
+4. Ajoute le lien dans `liensMenu` (`data/contenu.fr.js`, `.en.js` et `.pt.js`), écrit en français : `/ma-page`.
+5. Pour les robots : ajoute la page dans `atef-api/app/rendu.py` (fonction `repondre` et `sitemap`).
 
 ## À faire
 

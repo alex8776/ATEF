@@ -8,69 +8,15 @@
     <meta name="theme-color" content="#d5ad6b" />
 
     <!-- ============ RÉFÉRENCEMENT (SEO) ============
-         Ces balises sont celles de la page d'accueil en français.
-         - Dans le navigateur, src/seo/useSEO.js les met à jour pour chaque page et chaque langue.
-         - Au build, scripts/pages-statiques.js crée une copie de ce fichier par page
-           (a-propos/index.html…) avec les bonnes valeurs, pour Google et les aperçus WhatsApp/Facebook.
-         ⚠️ Garde une balise par ligne : le script les retrouve ainsi. -->
+         En production, le SERVEUR remplace tout ce qui est entre SEO:DEBUT et SEO:FIN
+         par les balises de la page demandée, dans sa langue (atef-api/app/rendu.py) :
+         titre, description, canonical, hreflang, Open Graph, Twitter, données structurées (JSON-LD).
+         Ensuite, en naviguant sur le site, src/seo/useSEO.js les met à jour.
+         ⚠️ Ne pas supprimer les deux commentaires SEO:DEBUT / SEO:FIN. -->
+    <!-- SEO:DEBUT -->
     <title>Edith Assona — Femme d’affaires et leader du MLM</title>
     <meta name="description" content="Edith Florence Assona, femme d’affaires et pionnière du marketing de réseau avec Academy Twenty One : leadership, formation et événements." />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
-    <meta name="author" content="Edith Florence Assona" />
-    <link rel="canonical" href="https://edithassona.com/" />
-    <link rel="alternate" hreflang="fr" href="https://edithassona.com/" />
-    <link rel="alternate" hreflang="en" href="https://edithassona.com/?lang=en" />
-    <link rel="alternate" hreflang="pt" href="https://edithassona.com/?lang=pt" />
-    <link rel="alternate" hreflang="x-default" href="https://edithassona.com/" />
-
-    <!-- Aperçus de liens : Facebook, WhatsApp, LinkedIn (Open Graph) et X/Twitter -->
-    <meta property="og:site_name" content="A.T.E.F — Edith Assona" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Edith Assona — Femme d’affaires et leader du MLM" />
-    <meta property="og:description" content="Edith Florence Assona, femme d’affaires et pionnière du marketing de réseau avec Academy Twenty One : leadership, formation et événements." />
-    <meta property="og:url" content="https://edithassona.com/" />
-    <meta property="og:image" content="https://edithassona.com/og-image.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Edith Assona — A.T.E.F" />
-    <meta property="og:locale" content="fr_FR" />
-    <meta property="og:locale:alternate" content="en_GB" />
-    <meta property="og:locale:alternate" content="pt_PT" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Edith Assona — Femme d’affaires et leader du MLM" />
-    <meta name="twitter:description" content="Edith Florence Assona, femme d’affaires et pionnière du marketing de réseau avec Academy Twenty One : leadership, formation et événements." />
-    <meta name="twitter:image" content="https://edithassona.com/og-image.jpg" />
-
-    <!-- Données structurées : expliquent à Google qui est Edith Assona et ce qu'est ce site -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Person",
-            "@id": "https://edithassona.com/#edith",
-            "name": "Edith Florence Assona",
-            "alternateName": "Edith Assona",
-            "jobTitle": "Femme d’affaires, leader en marketing de réseau",
-            "description": "Pionnière du marketing de réseau professionnel avec Academy Twenty One depuis 2008.",
-            "image": "https://edithassona.com/og-image.jpg",
-            "url": "https://edithassona.com/",
-            "affiliation": { "@type": "Organization", "name": "Academy Twenty One" },
-            "knowsAbout": ["Marketing de réseau", "MLM", "Leadership", "Développement personnel", "Formation de leaders", "Entrepreneuriat"],
-            "knowsLanguage": ["fr", "en", "pt"]
-          },
-          {
-            "@type": "WebSite",
-            "@id": "https://edithassona.com/#site",
-            "name": "A.T.E.F — Edith Assona",
-            "url": "https://edithassona.com/",
-            "inLanguage": ["fr", "en", "pt"],
-            "about": { "@id": "https://edithassona.com/#edith" },
-            "publisher": { "@id": "https://edithassona.com/#edith" }
-          }
-        ]
-      }
-    </script>
+    <!-- SEO:FIN -->
 
     <!-- Polices (hébergées dans public/fonts, déclarées dans src/index.css) :
          - Island Moments : l'écriture manuscrite dorée (titres, "Advisor")
@@ -80,13 +26,11 @@
     <link rel="preload" href="/fonts/island-moments-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <!-- React va "dessiner" tout le site à l'intérieur de cette div -->
-    <div id="root"></div>
-    <!-- Pour les rares visiteurs/robots sans JavaScript -->
-    <noscript>
-      <h1>Edith Florence Assona — A.T.E.F</h1>
-      <p>Femme d’affaires et pionnière du marketing de réseau avec Academy Twenty One. Activez JavaScript pour voir le site.</p>
-    </noscript>
+    <!-- React va "dessiner" tout le site à l'intérieur de cette div.
+         En production, le serveur y met d'abord le texte principal de la page (titre, paragraphes,
+         images) : les robots de Google et des IA le lisent sans lancer le JavaScript.
+         React le remplace par le vrai site dès qu'il démarre. ⚠️ Garder le commentaire CONTENU. -->
+    <div id="root"><!-- CONTENU --></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
