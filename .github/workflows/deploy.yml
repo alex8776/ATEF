@@ -4,8 +4,8 @@
 # À chaque "git push" sur main (ou bouton "Run workflow"), GitHub se connecte
 # au VPS en SSH et lance, dans /opt/ATEF :
 #   1. git pull                        → récupère le nouveau code
-#   2. docker compose up -d --build    → reconstruit l'API et l'image Caddy
-#                                        (qui contient le site React construit)
+#   2. docker compose up -d --build    → reconstruit l'application (site React + API)
+#                                        et nginx (HTTPS) si leurs fichiers ont changé
 #                                        La base et les images envoyées sont conservées.
 #   3. docker image prune -f           → supprime les anciennes images (place disque)
 #

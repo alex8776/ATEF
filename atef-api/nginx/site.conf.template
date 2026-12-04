@@ -1,33 +1,58 @@
 # =============================================================
 # site.conf.template — config nginx d'ATEF
-# ${DOMAINE_SITE} est remplacé au démarrage par la valeur du .env
+# ${DOMAINE_SITE} et ${DUREE_HSTS} sont remplacés au démarrage par les valeurs du .env
 #
-# Tout part vers le conteneur "api", qui sert lui-même :
+# Adresse officielle : https://${DOMAINE_SITE} (domaine nu, SANS www)
+#   http://…        → 301 vers https://${DOMAINE_SITE}
+#   https://www.…   → 301 vers https://${DOMAINE_SITE}
+#
+# Tout part ensuite vers le conteneur "api", qui sert lui-même :
 #   /api/...  → l'API FastAPI (et les images : /api/uploads/...)
-#   /...      → le site React
+#   /...      → le site React (+ sitemap.xml, robots.txt, llms.txt)
 # =============================================================
 
 # Serveur DNS interne de Docker : nginx retrouve "api" même si le conteneur redémarre
 resolver 127.0.0.11 valid=10s ipv6=off;
 
+# Ne pas afficher la version de nginx (pages d'erreur, en-tête Server)
+server_tokens off;
+
+# ---------- Compression (HTML, JS, CSS, JSON, XML… plus légers) ----------
+# Les images (WebP, JPEG) et les polices WOFF2 sont déjà compressées : on ne les recompresse pas.
+gzip on;
+gzip_vary on;
+gzip_proxied any;
+gzip_comp_level 6;
+gzip_min_length 1024;
+gzip_types text/plain text/css text/xml text/markdown application/javascript application/json application/xml application/rss+xml image/svg+xml;
+
+# ---------- TLS (réglages "intermediate" de Mozilla : sûrs et compatibles) ----------
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:SSL:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+# Pas d'"OCSP stapling" : Let's Encrypt a arrêté OCSP en 2025 (ses certificats n'ont
+# plus d'adresse OCSP). Ça n'empêche pas d'obtenir A+ sur SSL Labs.
+
 # ---------- HTTP (port 80) : défi Let's Encrypt + redirection vers HTTPS ----------
 # Exception : en local (http://localhost), le site marche directement en HTTP
 server {
     listen 80;
-    server_name ${DOMAINE_SITE};
+    server_name ${DOMAINE_SITE} www.${DOMAINE_SITE};
 
-    server_tokens off;
     client_max_body_size 12m;
 
-    # Certbot dépose ici un fichier que Let's Encrypt vient vérifier
+    # Certbot dépose ici un fichier que Let's Encrypt vient vérifier (domaine nu ET www)
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
     }
 
     location / {
-        # En production : tout passe en HTTPS
+        # En production : tout passe en HTTPS, sur le domaine nu
         if ($host != localhost) {
-            return 301 https://$host$request_uri;
+            return 301 https://${DOMAINE_SITE}$request_uri;
         }
         # En local : le site + l'API directement en HTTP
         set $application http://api:8000;
@@ -39,29 +64,36 @@ server {
     }
 }
 
-# ---------- HTTPS (port 443) ----------
+# ---------- HTTPS www → domaine nu ----------
 server {
     listen 443 ssl;
     http2 on;
-    server_name ${DOMAINE_SITE};
+    server_name www.${DOMAINE_SITE};
 
-    # Certificat Let's Encrypt (ou temporaire au tout premier démarrage)
     ssl_certificate     /etc/letsencrypt/live/${DOMAINE_SITE}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${DOMAINE_SITE}/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_session_cache shared:SSL:10m;
-    ssl_session_timeout 1d;
 
-    # Ne pas afficher la version de nginx
-    server_tokens off;
+    set $duree_hsts ${DUREE_HSTS};
+    include /etc/nginx/snippets/securite.conf;
+
+    return 301 https://${DOMAINE_SITE}$request_uri;
+}
+
+# ---------- HTTPS : le site ----------
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name ${DOMAINE_SITE};
+
+    # Certificat Let's Encrypt (domaine nu + www), ou temporaire au tout premier démarrage
+    ssl_certificate     /etc/letsencrypt/live/${DOMAINE_SITE}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAINE_SITE}/privkey.pem;
 
     # Taille max des envois (images de 10 Mo max côté API, un peu de marge ici)
     client_max_body_size 12m;
 
-    # Compression (HTML, JS, CSS, JSON plus légers)
-    gzip on;
-    gzip_min_length 1024;
-    gzip_types text/plain text/css application/javascript application/json application/xml image/svg+xml;
+    # Durée HSTS utilisée par securite.conf
+    set $duree_hsts ${DUREE_HSTS};
 
     # Infos transmises à l'application (vraie IP du visiteur, HTTPS…)
     proxy_set_header Host $host;
@@ -72,25 +104,29 @@ server {
     # Adresse de l'application dans une variable : résolue à chaque requête (resolver plus haut)
     set $application http://api:8000;
 
-    # Petites protections standard
-    add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
-
     location / {
+        include /etc/nginx/snippets/securite.conf;
         proxy_pass $application;
     }
 
     # Fichiers de /assets : un code dans leur nom (index-Ab12Cd34.js), ils ne changent jamais → cache 1 an
     location /assets/ {
-        proxy_pass $application;
+        include /etc/nginx/snippets/securite.conf;
         add_header Cache-Control "public, max-age=31536000, immutable";
-        add_header X-Content-Type-Options nosniff always;
+        proxy_pass $application;
+    }
+
+    # Polices : leur nom ne change pas à chaque build → cache 30 jours (sans "immutable")
+    location /fonts/ {
+        include /etc/nginx/snippets/securite.conf;
+        add_header Cache-Control "public, max-age=2592000";
+        proxy_pass $application;
     }
 
     # Images envoyées depuis l'admin : nom unique → cache 30 jours
     location /api/uploads/ {
-        proxy_pass $application;
+        include /etc/nginx/snippets/securite.conf;
         add_header Cache-Control "public, max-age=2592000, immutable";
-        add_header X-Content-Type-Options nosniff always;
+        proxy_pass $application;
     }
 }

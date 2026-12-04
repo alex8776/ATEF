@@ -64,7 +64,9 @@ USER atef
 
 EXPOSE 8000
 
-# --proxy-headers : derrière Caddy, sinon toutes les requêtes sembleraient venir de Caddy
+# --proxy-headers : derrière nginx, sinon toutes les requêtes sembleraient venir de nginx
 #   (et la limite "5 essais de connexion" bloquerait tout le monde).
+# --forwarded-allow-ips=* : sans danger ici, car le conteneur n'a AUCUN port publié :
+#   seul nginx (dans le réseau Docker) peut lui parler, donc seul nginx fournit ces en-têtes.
 # Un seul processus : suffisant pour ce site, et la limite d'essais (en mémoire) reste exacte.
 CMD ["uvicorn", "app.serveur:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]

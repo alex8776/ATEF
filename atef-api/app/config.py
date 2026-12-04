@@ -36,7 +36,7 @@ CLE_SECRETE = os.getenv("CLE_SECRETE", "a-changer-absolument-en-production")
 DUREE_JETON_HEURES = int(os.getenv("DUREE_JETON_HEURES", "12"))
 
 # Sites autorisés à appeler l'API (CORS), séparés par des virgules.
-# Exemple : http://localhost:5173,https://monpseudo.github.io
+# Production : https://edithassona.com   |   Local : http://localhost:5173,http://127.0.0.1:5173
 ORIGINES_AUTORISEES = [
     origine.strip()
     for origine in os.getenv("ORIGINES_AUTORISEES", "http://localhost:5173,http://127.0.0.1:5173").split(",")

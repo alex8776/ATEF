@@ -74,6 +74,8 @@ services:
       - "443:443"
     environment:
       DOMAINE_SITE: ${DOMAINE_SITE:?DOMAINE_SITE manque dans .env}
+      # HSTS : 300 s au début, puis 31536000 (1 an) une fois HTTPS vérifié (voir DEPLOIEMENT.md)
+      DUREE_HSTS: ${DUREE_HSTS:-300}
     volumes:
       - certificats:/etc/letsencrypt
       - defi-letsencrypt:/var/www/certbot:ro
