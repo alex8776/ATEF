@@ -14,7 +14,8 @@
 # =============================================================
 
 # ---------- Étape 1 : build du site ----------
-FROM node:22-alpine AS site
+# node:22-slim (Debian) et pas Alpine : le module natif de rolldown (Vite 8) plante sous Alpine/musl
+FROM node:22-slim AS site
 WORKDIR /front
 
 # D'abord les dépendances seules : Docker les garde en cache tant que
