@@ -71,6 +71,31 @@ def test_anciennes_adresses_et_slash_final():
     assert client.get("/fr/a-propos/").headers["location"] == "/fr/a-propos"
 
 
+def test_anciennes_adresses_une_seule_redirection(article):
+    """Chaque ancienne adresse va DIRECTEMENT à l'adresse finale (une seule 301, pas de chaîne)."""
+    attendus = {
+        "/a-propos": "/fr/a-propos",
+        "/a-propos/": "/fr/a-propos",
+        "/a-propos/?lang=en": "/en/about",
+        "/a-propos/?lang=pt": "/pt/sobre",
+        "/actualites/": "/fr/actualites",
+        "/actualites/?lang=en": "/en/news",
+        "/?lang=en": "/en",
+        "/en/": "/en",
+        # Articles : ancien lien avec le slug français → slug traduit directement
+        "/actualites/business-show-kinshasa/?lang=en": "/en/news/business-show-in-kinshasa",
+        "/en/news/business-show-kinshasa/": "/en/news/business-show-in-kinshasa",
+        # Les autres paramètres (campagnes) sont gardés, "lang" est retiré
+        "/a-propos/?lang=en&utm_source=whatsapp": "/en/about?utm_source=whatsapp",
+    }
+    for demandee, finale in attendus.items():
+        r = client.get(demandee)
+        assert (r.status_code, r.headers.get("location")) == (301, finale), demandee
+        # L'adresse finale répond directement 200 (pas de 2e redirection)
+        assert client.get(finale).status_code == 200, finale
+    assert client.get("/page-inconnue/").status_code == 404
+
+
 def test_page_a_propos_lisible_sans_javascript():
     r = client.get("/en/about")
     assert r.status_code == 200

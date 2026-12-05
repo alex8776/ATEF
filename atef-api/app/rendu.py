@@ -27,6 +27,7 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlencode
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -780,51 +781,108 @@ def langue_du_navigateur(accept_language: str | None) -> str:
     return "fr"
 
 
+@dataclass
+class AdresseFinale:
+    """Résultat de trouver_adresse_finale() : l'adresse officielle d'une page et ce qu'elle contient."""
+    chemin: str  # ex : "/en/about" (sans slash final, avec la langue)
+    langue: str  # "fr", "en" ou "pt"
+    page: str  # "accueil", "aPropos", "actualites", "article", "mentionsLegales"…
+    article: Article | None = None  # l'article trouvé (seulement si page == "article")
+
+
+def chercher_article_toutes_langues(session: Session, langue_preferee: str, slug: str) -> Article | None:
+    """L'article dont le slug est "slug" : d'abord dans la langue demandée, puis dans les autres
+    (un ancien lien peut contenir le slug français alors qu'on demande la page anglaise)."""
+    for langue_essayee in [langue_preferee] + [code for code in langues() if code != langue_preferee]:
+        article = trouver_article(session, langue_essayee, slug)
+        if article is not None:
+            return article
+    return None
+
+
+def trouver_adresse_finale(session: Session, chemin: str, parametres_url: dict) -> AdresseFinale | None:
+    """
+    Calcule EN UNE FOIS l'adresse officielle d'une adresse demandée, quelle que soit sa forme :
+        "/fr/a-propos"                 → "/fr/a-propos"        (déjà la bonne adresse)
+        "/fr/a-propos/"                → "/fr/a-propos"        (slash final retiré)
+        "/a-propos/?lang=en"           → "/en/about"           (ancienne adresse + langue)
+        "/actualites/mon-article?lang=en" → "/en/news/my-article" (slug traduit)
+        "/en/news/mon-article"         → "/en/news/my-article" (slug d'une autre langue)
+    Renvoie None si l'adresse ne correspond à aucune page (→ 404).
+    Ainsi, repondre() ne fait jamais qu'UNE seule redirection 301 (pas de chaîne de redirections).
+    """
+    # 1) On enlève le slash final : "/a-propos/" et "/a-propos" désignent la même page
+    chemin_sans_slash = chemin.rstrip("/") or "/"
+
+    # 2) Adresse déjà au bon format ("/en/about") ?
+    infos = lire_adresse(chemin_sans_slash)
+
+    # 3) Sinon : ancienne adresse sans langue ("/a-propos", "/actualites/xxx").
+    #    La langue vient de "?lang=en" (anciens liens et ancien sitemap), sinon le français.
+    if infos is None:
+        langue_demandee = parametres_url.get("lang")
+        langue_ancienne_adresse = langue_demandee if langue_demandee in langues() else "fr"
+        chemin_traduit = localiser_chemin(chemin_sans_slash, langue_ancienne_adresse)
+        infos = lire_adresse(chemin_traduit)
+        if infos is None:
+            return None  # adresse inconnue
+
+    langue = infos["langue"]
+
+    # 4) Article : on retrouve l'article (même si le slug est celui d'une autre langue)
+    #    et on prend son slug dans la bonne langue
+    if infos["page"] == "article":
+        article = chercher_article_toutes_langues(session, langue, infos["slug"])
+        if article is None:
+            return None  # article inexistant ou non publié
+        return AdresseFinale(adresse("article", langue, slug_article(article, langue)), langue, "article", article)
+
+    return AdresseFinale(adresse(infos["page"], langue), langue, infos["page"])
+
+
+def parametres_a_garder(parametres_url: dict) -> str:
+    """Paramètres de l'adresse à recopier dans la redirection ("?utm_source=…" des campagnes),
+    SAUF "lang" : la langue est maintenant dans le chemin (/en/…)."""
+    autres_parametres = {cle: valeur for cle, valeur in parametres_url.items() if cle != "lang"}
+    return ("?" + urlencode(autres_parametres)) if autres_parametres else ""
+
+
 def repondre(session: Session, chemin: str, parametres_url: dict, accept_language: str | None) -> Reponse:
     """Décide quoi renvoyer pour une adresse du site (hors fichiers, API et admin)."""
-    # "/" → accueil de la langue du visiteur (302 : la cible dépend du visiteur)
     if chemin in ("", "/"):
+        # "/?lang=en" (ancien lien) → "/en" : 301, la cible ne dépend pas du visiteur
+        langue_demandee = parametres_url.get("lang")
+        if langue_demandee in langues():
+            return Reponse(301, redirection=adresse("accueil", langue_demandee) + parametres_a_garder(parametres_url))
+        # "/" → accueil de la langue du visiteur (302 : la cible dépend du visiteur ;
+        # sans en-tête Accept-Language, comme Googlebot → "/fr")
         return Reponse(302, redirection=adresse("accueil", langue_du_navigateur(accept_language)))
 
-    # "/fr/a-propos/" → "/fr/a-propos" (une seule adresse par page)
-    if len(chemin) > 1 and chemin.endswith("/"):
-        return Reponse(301, redirection=chemin.rstrip("/"))
+    finale = trouver_adresse_finale(session, chemin, parametres_url)
 
-    infos = lire_adresse(chemin)
+    # Adresse demandée ≠ adresse officielle → UNE SEULE redirection 301, directement vers la bonne page
+    if finale is not None and finale.chemin != chemin:
+        return Reponse(301, redirection=finale.chemin + parametres_a_garder(parametres_url))
 
-    # Anciennes adresses (avant la langue dans l'URL) : "/a-propos?lang=en" → "/en/about"
-    if infos is None:
-        langue_ancienne = parametres_url.get("lang")
-        langue = langue_ancienne if langue_ancienne in langues() else "fr"
-        nouvelle = localiser_chemin(chemin, langue)
-        if nouvelle != chemin and lire_adresse(nouvelle):
-            return Reponse(301, redirection=nouvelle)
-
-    langue = (infos or {}).get("langue") or (chemin.split("/")[1] if chemin.split("/")[1] in langues() else "fr")
+    # Langue de la page (ou de la page 404) : celle de l'adresse, sinon le français
+    premier_segment = chemin.split("/")[1]
+    langue = finale.langue if finale else (premier_segment if premier_segment in langues() else "fr")
     t = textes(session, langue)
     params = parametres(session)
 
-    if infos is None:
+    if finale is None:
         page = page_simple(langue, t, "introuvable", statut=404)
-    elif infos["page"] == "accueil":
+    elif finale.page == "accueil":
         page = page_accueil(session, langue, t, params)
-    elif infos["page"] == "aPropos":
+    elif finale.page == "aPropos":
         page = page_a_propos(session, langue, t, params)
-    elif infos["page"] == "actualites":
+    elif finale.page == "actualites":
         page = page_actualites(session, langue, t, params)
-    elif infos["page"] == "article":
-        article = trouver_article(session, langue, infos["slug"])
-        if article is None:
-            # Slug d'une autre langue (ancien lien, lien partagé…) → bonne adresse
-            for autre in langues():
-                article = trouver_article(session, autre, infos["slug"])
-                if article:
-                    return Reponse(301, redirection=adresse("article", langue, slug_article(article, langue)))
-            page = page_simple(langue, t, "introuvable", statut=404)
-        else:
-            page = page_article(langue, t, params, article)
+    elif finale.page == "article":
+        page = page_article(langue, t, params, finale.article)
     else:
-        page = page_simple(langue, t, infos["page"])
+        # Pages « bientôt disponible » (programme, mentions légales, confidentialité)
+        page = page_simple(langue, t, finale.page)
 
     return Reponse(page.statut, html_page(page, t, params))
 
